@@ -13,8 +13,6 @@
     <link rel="stylesheet" href="styles/styles.css">
     <link rel="stylesheet" href="styles/layout/topbar.css">
 
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
 </head>
 <body>
 
@@ -289,7 +287,7 @@
                     <div id="downloadProgressText"></div> 
                     <div id="downloadSpeedText"></div>
                     <div id="playlistInfoText" style="display: none; font-size: 0.9rem;"></div>
-                    <button type="button" id="stopBtn" onclick="stopDownload()" class="stop-btn" style="display:none;" title="Stop download">■</button>
+                    <button type="button" id="stopBtn" class="stop-btn" style="display:none;" title="Stop download">■</button>
                 </div>
             </div>
 
@@ -321,7 +319,9 @@
             <div class="banner-row">
                 <div class="banner-left">
                     <div class="icon-wrap">
-                        <span class="material-symbols-outlined" id="update-icon">download</span>
+                        <svg id="update-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 17v3h14v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
                     </div>
                     <div class="text-block">
                         <span class="update-title" id="update-title">Update available</span>

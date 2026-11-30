@@ -49,7 +49,7 @@ window.addEventListener("DOMContentLoaded", async () => {
    * Loads the initial download path on application startup.
    */
   async function loadInitialPath() {
-    const features = window.featureAPI.getFeatures();
+    const features = await window.featureAPI.getFeatures();
     const cached = features.downloadPath;
 
     if (cached) {

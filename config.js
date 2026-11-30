@@ -1,7 +1,7 @@
 const packageJson = require("./package.json");
 const fs = require("fs");
 const path = require("path");
-const {devMode, getResourcesPath, getUserDataPath} = require("./server/runtime");
+const {devMode, getResourcesPath, getUserDataPath, isHeadlessRuntime} = require("./server/runtime");
 
 /**
  * Resolves the configuration file path depending on runtime environment.
@@ -138,7 +138,7 @@ module.exports = {
   /**
    * Backend Express / internal server port
    */
-  applicationPort: process.env.FREEDOM_LOADER_PORT || "8787",
+  applicationPort: process.env.FREEDOM_LOADER_PORT || (isHeadlessRuntime ? "8787" : "8788"),
 
   /**
    * Indicates whether the app is running in development mode

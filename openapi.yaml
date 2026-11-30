@@ -7,8 +7,10 @@ info:
     to 127.0.0.1 only and is intended for integrations running on the same
     machine. The root path serves the Electron UI and is not an API endpoint.
 servers:
+  - url: http://127.0.0.1:8788
+    description: Local desktop app (default)
   - url: http://127.0.0.1:8787
-    description: Local Freedom Loader server
+    description: Local headless service (default)
 tags:
   - name: System
   - name: Information

@@ -76,6 +76,7 @@ The primary goal is to make media downloading accessible to users who want offli
 - **Single instance enforcement** - Prevents multiple app instances from running simultaneously
 - **Native dependency validation** - Startup checks for yt-dlp, FFmpeg, FFprobe, and Deno binaries
 - **Rate limiting** - Express-based request throttling to prevent server overload
+- **[Headless mode](#headless-mode)** - Run the local API and download engine without opening the desktop interface
 - **Graceful shutdown** - Proper cleanup of servers, logs, and RPC connections
 - **System notifications** - Windows notifications on download completion (clickable to open folder)
 - **Splash screen** - animated loading screen on startup
@@ -173,9 +174,9 @@ freedom-loader
 
 ### Local HTTP API
 
-When Freedom Loader is running, its HTTP API listens only on `127.0.0.1:8787`. It is intended for local integrations; it is not exposed to other devices on the network. The `/` page is the Electron UI and is not part of the public API.
+The desktop app's HTTP API listens on `127.0.0.1:8788` by default; headless mode uses `127.0.0.1:8787`. Both bind to the local computer and are not exposed to other devices on the network. The `/` page is the Electron UI and is not part of the public API.
 
-Open the interactive Swagger UI at [http://localhost:8787/api](http://localhost:8787/api) while Freedom Loader is running. It loads the bundled OpenAPI spec from `/api/openapi.yaml` and works without an external Swagger service.
+Open the interactive Swagger UI at [http://localhost:8788/api](http://localhost:8788/api) for the desktop app or [http://localhost:8787/api](http://localhost:8787/api) for headless mode. It loads the bundled OpenAPI spec from `/api/openapi.yaml` and works without an external Swagger service.
 
 | Method | Endpoint | Purpose |
 |--------|----------|---------|
@@ -199,9 +200,9 @@ npm run start:headless
 
 The service stays active until `Ctrl+C` (or a `SIGTERM`) and keeps the existing API/SSE contract on `127.0.0.1:8787`. Check that it is ready with `curl http://127.0.0.1:8787/health`. Headless mode does not show desktop notifications, start Discord Rich Presence, or initialize UI-only features. The required yt-dlp, FFmpeg and Deno binaries must be available in the platform's `resources/binaries` folder when running from source.
 
-Run either the desktop app or headless service for a given port, not both at once. Both modes share the same local configuration and download folder.
+Installed Windows and Linux packages include a Node runtime and launcher in the installed application's `resources/headless` folder. Open that folder from a terminal and run `start-headless.cmd` on Windows or `./start-headless` on Linux. This starts the API without opening Electron; keep the terminal open while using it. There is no separate desktop shortcut for headless mode.
 
-Installed Windows and Linux packages include a Node runtime and launcher under the application's `resources/headless` folder (`start-headless.cmd` on Windows, `start-headless` on Linux). This starts the same local API without starting Electron. Headless mode reads the same user configuration and data locations as the desktop app.
+Once it is running, check `http://127.0.0.1:8787/health` or open `http://127.0.0.1:8787/api` for the interactive Swagger UI. Use the same HTTP endpoints and SSE events described in the [API guide](https://docs.freedomloader.acnolo.fr/api). The launcher uses the same user configuration and data locations as the desktop app. Run only one mode at a time on a given port.
 
 #### Environment variables
 
@@ -209,7 +210,7 @@ The following variables can be used to configure headless mode. The packaged lau
 
 | Variable | Purpose | Default / behavior |
 |----------|---------|--------------------|
-| `FREEDOM_LOADER_PORT` | HTTP API port (desktop and headless) | `8787` |
+| `FREEDOM_LOADER_PORT` | Override the HTTP API port | Desktop: `8788`; headless: `8787` |
 | `FREEDOM_LOADER_USER_DATA` | Override the directory for user configuration and settings | Windows: `%APPDATA%\Freedom Loader`; macOS: `~/Library/Application Support/Freedom Loader`; Linux: `$XDG_CONFIG_HOME/Freedom Loader` or `~/.config/Freedom Loader` |
 | `FREEDOM_LOADER_DATA` | Override the directory for logs and application data | Windows: `%LOCALAPPDATA%\FreedomLoader`; Linux/macOS: `$XDG_DATA_HOME/FreedomLoader` or `~/.local/share/FreedomLoader` |
 | `FREEDOM_LOADER_RESOURCES` | Override the packaged resources directory (including bundled binaries) | Inferred from the app/package |

@@ -132,3 +132,33 @@ select,
 label {
   transition: background-color 0.2s ease, color 0.5s ease, border-color 0.2s ease;
 }
+
+.debug-dancing-cat {
+  position: fixed;
+  z-index: 1200;
+  top: 58vh;
+  left: 12px;
+  width: min(30vw, 340px);
+  max-height: 78vh;
+  pointer-events: none;
+  user-select: none;
+  will-change: top, left;
+}
+
+.debug-dancing-cat img {
+  display: block;
+  width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+}
+
+.debug-dancing-cat[hidden] {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .debug-dancing-cat {
+    width: min(44vw, 240px);
+  }
+}

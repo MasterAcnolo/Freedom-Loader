@@ -20,8 +20,6 @@ let isDownloading = false;
  */
 let userStoppedDownload = false;
 
-
-
 /**
  * Handles download form submission.
  *
@@ -47,6 +45,7 @@ form.addEventListener("submit", async (e) => {
   statusDiv.style.display = "none";
   isDownloading = true;
   userStoppedDownload = false;
+  window.debugDancingCat.start();
 
   // Show progress UI immediately with initial message
   showInitialProgress();
@@ -80,6 +79,7 @@ form.addEventListener("submit", async (e) => {
     isDownloading = false;
     button.disabled = false;
     if (stopBtn) stopBtn.style.display = "none";
+    window.debugDancingCat.stop();
   }
 });
 
@@ -139,6 +139,7 @@ async function stopDownload() {
     stopBtn.disabled = false;
     stopBtn.style.display = "none";
     resetProgressBar();
+    window.debugDancingCat.stop();
   }
 }
 

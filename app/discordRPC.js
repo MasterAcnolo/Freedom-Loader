@@ -94,7 +94,7 @@ function startRPC() {
       smallImageKey: "acnolo_pfp",
       smallImageText: "By MasterAcnolo",
       startTimestamp: new Date(),
-      details: `Open Source Download Tools - ${config.version}`,
+      details: `Multimedia Content Downloader - ${config.version}`,
       state: "freedomloader.acnolo.fr",
     };
     rpc.clearActivity();

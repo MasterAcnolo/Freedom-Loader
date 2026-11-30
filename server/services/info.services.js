@@ -38,6 +38,7 @@ function fetchInfo(url) {
     "--extractor-args",
     "youtube:player_client=default",
     "--ignore-no-formats-error",
+    "--flat-playlist"
   ];
 
   return new Promise((resolve, reject) => {

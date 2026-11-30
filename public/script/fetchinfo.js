@@ -148,11 +148,8 @@ async function init() {
 
       if (data.error) {
         infoDiv.innerHTML = `
-          <div style="
-            padding:7px;
-            background:var(--infos-box-color);
-          ">
-            <strong>${data.error}</strong> 
+          <div class="video-info-error">
+            <strong>${escapeHtml(data.error)}</strong>
           </div>
         `;
         infoDiv.classList.add("visible");

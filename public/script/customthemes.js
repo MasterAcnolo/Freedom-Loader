@@ -58,15 +58,22 @@ function applyTheme(theme) {
   root.style.setProperty("--progress-bar-bg-color", style.progressBar?.background || "#444444");
   root.style.setProperty("--progress-bar-fill-color", style.progressBar?.fill || "#2196f3");
 
-  root.style.setProperty("--video-info-bg-color", style.videoInfo?.background || "#1a1a1a");
-  root.style.setProperty("--video-info-text-color", style.videoInfo?.text || "#e0e0e0");
-  root.style.setProperty("--video-info-heading-color", style.videoInfo?.heading || "#2196f3");
-  root.style.setProperty("--video-info-list-color", style.videoInfo?.list || "#cccccc");
-  root.style.setProperty("--video-info-list-strong-color", style.videoInfo?.strong || "#ffffff");
-  root.style.setProperty("--video-info-link-color", style.videoInfo?.link || "#2196f3");
-  root.style.setProperty("--video-info-link-hover-color", style.videoInfo?.linkHover || "#1976d2");
+  const videoInfoBackground = style.videoInfo?.background || style.form?.background || style.colors?.background || "#1a1a1a";
+  const videoInfoText = style.videoInfo?.text || style.colors?.text?.default || "#e0e0e0";
+  const videoInfoHeading = style.videoInfo?.heading || style.colors?.text?.subtitle || "#2196f3";
+  const videoInfoLink = style.videoInfo?.link || style.colors?.text?.subtitle || "#2196f3";
+  root.style.setProperty("--video-info-bg-color", videoInfoBackground);
+  root.style.setProperty("--video-info-text-color", videoInfoText);
+  root.style.setProperty("--video-info-heading-color", videoInfoHeading);
+  root.style.setProperty("--video-info-list-color", style.videoInfo?.list || videoInfoText);
+  root.style.setProperty("--video-info-list-strong-color", style.videoInfo?.strong || videoInfoText);
+  root.style.setProperty("--video-info-link-color", videoInfoLink);
+  root.style.setProperty("--video-info-link-hover-color", style.videoInfo?.linkHover || videoInfoLink);
 
-  root.style.setProperty("--playlist-background-color", style.playlist?.background || "#303030");
+  root.style.setProperty(
+      "--playlist-background-color",
+      style.playlist?.background || videoInfoBackground
+  );
 
   root.style.setProperty("--settings-button-bg-color", style.settings?.button?.background || "#1e1e1e");
   root.style.setProperty("--settings-button-text-color", style.settings?.button?.text || "#e0e0e0");

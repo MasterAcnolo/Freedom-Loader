@@ -36,7 +36,7 @@ function parseVideo(data) {
     tags: data.tags,
 
     // heatmap: data.heatmap,
-  }
+  };
 }
 
 /**

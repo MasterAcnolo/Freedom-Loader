@@ -40,7 +40,7 @@
   --video-info-link-hover-color: #0056b3;
 
   /* Playlist */
-  --playlist-background-color: #4f4f4f;
+  --playlist-background-color: var(--video-info-bg-color);
 
   /* Settings */
   --settings-button-bg-color: var(--form-bg-color);

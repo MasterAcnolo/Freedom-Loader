@@ -52,6 +52,16 @@
   max-height: 1500px; 
 }
 
+.video-info-error {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  border-left: 3px solid var(--video-info-link-color);
+  border-radius: 4px;
+  background: var(--video-info-bg-color);
+  color: var(--video-info-text-color);
+}
+
 #videoInfo #title {
   font-size: 1.1rem;
   margin-bottom: 0.6em;
@@ -129,7 +139,7 @@
   min-width: 0;
   padding: 1rem;
   background: var(--playlist-background-color);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--video-info-text-color) 14%, transparent);
   border-radius: 12px;
 }
 
@@ -232,9 +242,9 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.45rem 0.55rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid color-mix(in srgb, var(--video-info-text-color) 14%, transparent);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--video-info-text-color) 5%, transparent);
 }
 
 .playlist-detail-label {
@@ -265,7 +275,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   scrollbar-width: thin;
-  scrollbar-color: var(--video-info-link-color) rgba(255, 255, 255, 0.08);
+  scrollbar-color: var(--video-info-link-color) color-mix(in srgb, var(--video-info-text-color) 10%, transparent);
 }
 
 .playlist-list-panel {
@@ -282,7 +292,7 @@
 
 .playlist-list-heading {
   padding: 0.35rem 0.5rem 0.7rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border-bottom: 1px solid color-mix(in srgb, var(--video-info-text-color) 18%, transparent);
   color: var(--video-info-text-color);
   font-size: 0.8rem;
   font-weight: 700;
@@ -299,7 +309,7 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: var(--video-info-link-color) rgba(255, 255, 255, 0.08);
+  scrollbar-color: var(--video-info-link-color) color-mix(in srgb, var(--video-info-text-color) 10%, transparent);
 }
 
 #playlistVideos::-webkit-scrollbar {
@@ -308,7 +318,7 @@
 
 #playlistVideos::-webkit-scrollbar-track {
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--video-info-text-color) 10%, transparent);
 }
 
 #playlistVideos::-webkit-scrollbar-thumb {
@@ -324,7 +334,7 @@
 .playlist-video-row {
   min-height: 3.2rem;
   padding: 0.45rem 0.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid color-mix(in srgb, var(--video-info-text-color) 10%, transparent);
 }
 
 .playlist-video-title {
@@ -347,8 +357,8 @@
 }
 
 .copy-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--video-info-text-color) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--video-info-text-color) 10%, transparent);
   cursor: pointer;
   display: inline-flex;          
   align-items: center;
@@ -368,8 +378,8 @@
 }
 
 .copy-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.15);
+  background: color-mix(in srgb, var(--video-info-text-color) 12%, transparent);
+  border-color: color-mix(in srgb, var(--video-info-text-color) 18%, transparent);
   transform: translateY(-1px);
 }
 

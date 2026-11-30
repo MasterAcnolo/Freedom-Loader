@@ -122,12 +122,31 @@ async function fetchNormalizedInfo(url) {
   }
 
   if (data && data._type === "playlist") {
-    if (data.entries && data.entries.length === 1) {
-      const singleVideo = parseVideo(data.entries[0]);
+    const entries = Array.isArray(data.entries) ? data.entries.filter(Boolean) : [];
+
+    if (entries.length === 1) {
+      const singleVideo = parseVideo(entries[0]);
       logger.info(`Playlist with 1 item converted to video: ${singleVideo.title}`);
       return singleVideo;
     }
-    const playlist = parsePlaylist(data);
+
+    const firstEntry = entries[0];
+    const firstEntryThumbnail = firstEntry?.thumbnail || firstEntry?.thumbnails?.at(-1)?.url;
+    if (firstEntry && !firstEntryThumbnail) {
+      const firstVideoUrl = getFirstEntryUrl(firstEntry, url);
+      if (firstVideoUrl) {
+        try {
+          const firstVideo = parseVideo(await fetchInfo(firstVideoUrl));
+          if (firstVideo.thumbnail) {
+            entries[0] = {...firstEntry, thumbnail: firstVideo.thumbnail};
+          }
+        } catch (err) {
+          logger.warn(`Unable to fetch first playlist video thumbnail: ${err.message}`);
+        }
+      }
+    }
+
+    const playlist = parsePlaylist({...data, entries});
     logger.info(`Playlist fetched: ${playlist.title} (${playlist.count} videos)`);
     return playlist;
   }
@@ -135,6 +154,36 @@ async function fetchNormalizedInfo(url) {
   const video = parseVideo(data);
   logger.info(`Video fetched: ${video.title}`);
   return video;
+}
+
+/**
+ * Resolves the first playlist entry's URL for a metadata lookup.
+ *
+ * Uses the entry URL when available, or constructs a YouTube URL from its ID
+ * when the playlist itself is from YouTube.
+ *
+ * @param {Object} entry - First playlist entry returned by yt-dlp.
+ * @param {string} playlistUrl - Original playlist URL.
+ * @returns {string|null} Resolved video URL, or null when it cannot be determined.
+ */
+function getFirstEntryUrl(entry, playlistUrl) {
+  const entryUrl = entry.webpage_url || entry.url;
+  if (typeof entryUrl === "string" && /^https?:\/\//i.test(entryUrl)) {
+    return entryUrl;
+  }
+
+  if (!entry.id) return null;
+
+  try {
+    const playlistHost = new URL(playlistUrl).hostname.toLowerCase();
+    if (playlistHost === "youtube.com" || playlistHost.endsWith(".youtube.com") || playlistHost === "youtu.be") {
+      return `https://www.youtube.com/watch?v=${encodeURIComponent(entry.id)}`;
+    }
+  } catch (err) {
+    logger.warn(`Unable to resolve first playlist video URL: ${err.message}`);
+  }
+
+  return null;
 }
 
 module.exports = {fetchInfo, fetchNormalizedInfo};

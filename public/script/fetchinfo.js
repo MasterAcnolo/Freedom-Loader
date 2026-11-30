@@ -21,6 +21,62 @@ function formatSize(bytes) {
 }
 
 /**
+ * Escapes HTML special characters in a string to prevent XSS attacks.
+ *
+ * @param {*} value - Value to safely render in HTML.
+ * @returns {string} HTML-escaped value.
+ */
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+/**
+ * Formats a duration in seconds as minutes and seconds, or hours when needed.
+ *
+ * @param {number} duration - Duration in seconds.
+ * @returns {string} Formatted duration, or "--:--" when unavailable.
+ */
+function formatDuration(duration) {
+  if (typeof duration !== "number" || !Number.isFinite(duration)) return "--:--";
+
+  const totalSeconds = Math.floor(duration);
+  const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+  const minutes = Math.floor(totalSeconds / 60) % 60;
+  const hours = Math.floor(totalSeconds / 3600);
+
+  return hours > 0
+      ? `${hours}:${minutes.toString().padStart(2, "0")}:${seconds}`
+      : `${minutes}:${seconds}`;
+}
+
+/**
+ * Calculates and formats the total duration of a playlist.
+ *
+ * @param {Array<Object>} videos - Playlist videos with duration values in seconds.
+ * @returns {string} Formatted total, or "Unavailable" if any duration is missing.
+ */
+function formatTotalDuration(videos) {
+  if (!videos.length || videos.some(video => typeof video.duration !== "number" || !Number.isFinite(video.duration))) {
+    return "Unavailable";
+  }
+
+  const totalSeconds = Math.floor(videos.reduce((total, video) => total + video.duration, 0));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${seconds}s`;
+  return `${seconds}s`;
+}
+
+/**
  * Fetches video or playlist metadata through the Electron IPC bridge.
  *
  * @param {string} url - Video or playlist URL
@@ -108,79 +164,102 @@ async function init() {
 
       // ---------- PLAYLIST ----------
       if (data.type === "playlist") {
-        playlistTitleInput.value = data.title;
+        const videos = Array.isArray(data.videos) ? data.videos : [];
+        const firstVideo = videos[0];
+        const coverUrl = firstVideo?.thumbnail;
+        const title = escapeHtml(data.title || "Untitled playlist");
+        const channel = escapeHtml(data.channel);
+        const description = escapeHtml(data.description);
+        const count = Number.isFinite(data.count) ? data.count : videos.length;
+        const totalDuration = formatTotalDuration(videos);
+        const playlistUrl = /^https?:\/\//i.test(url) ? escapeHtml(url) : "";
+        const channelUrl = typeof data.channel_url === "string" && /^https?:\/\//i.test(data.channel_url)
+            ? escapeHtml(data.channel_url)
+            : "";
+        const titleContent = playlistUrl
+            ? `<a class="playlist-title-link" href="${playlistUrl}" target="_blank" rel="noopener noreferrer" title="${title}">${title}</a>`
+            : title;
+        const channelContent = channelUrl
+            ? `<a class="playlist-channel-link" href="${channelUrl}" target="_blank" rel="noopener noreferrer">${channel}</a>`
+            : channel;
+
+        playlistTitleInput.value = data.title || "";
         infoDiv.classList.add("playlist-mode");
         infoDiv.innerHTML = `
-          <div class="playlist-header">
-            <div class="playlist-info">
-              <div class="playlist-badge">Detected Playlist</div>
-              <h3 class="playlist-title">${data.title}</h3>
-              <div class="playlist-meta">
-                <span class="playlist-count">
-                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M4 6H20M4 12H20M4 18H11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                  ${data.count} vidéos
-                </span>
-                ${data.channel ? `<span class="playlist-channel">
-                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
-                    <path d="M5 20C5 16.134 8.134 13 12 13C15.866 13 19 16.134 19 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                  ${data.channel}
-                </span>` : ''}
-              </div>
+          <section class="playlist-cover-panel" aria-label="Playlist information">
+            <div class="playlist-cover-frame">
+              ${coverUrl
+                ? `<img class="playlist-cover" src="${escapeHtml(coverUrl)}" alt="Cover for ${title}">`
+                : `<div class="playlist-cover-placeholder" role="img" aria-label="No playlist cover available">No cover available</div>`}
+              <span class="playlist-cover-badge">Playlist</span>
             </div>
-          </div>
-          <div id="playlistVideos"></div>
+            <div class="playlist-info">
+              <h3 class="playlist-title">${titleContent}</h3>
+              <div class="playlist-meta">
+                <div class="playlist-detail">
+                  <span class="playlist-detail-label">Videos</span>
+                  <span class="playlist-detail-value">${count}</span>
+                </div>
+                <div class="playlist-detail">
+                  <span class="playlist-detail-label">Total duration</span>
+                  <span class="playlist-detail-value">${totalDuration}</span>
+                </div>
+                ${channel ? `<div class="playlist-detail">
+                  <span class="playlist-detail-label">Channel</span>
+                  <span class="playlist-detail-value">${channelContent}</span>
+                </div>` : ""}
+              </div>
+              ${description ? `<details class="playlist-description">
+                <summary>Description</summary>
+                <p>${description}</p>
+              </details>` : ""}
+            </div>
+          </section>
+          <section class="playlist-list-panel" aria-label="Playlist videos">
+            <div class="playlist-list-heading">
+              <span>Title</span>
+              <span>Duration</span>
+            </div>
+            <div id="playlistVideos">
+              ${videos.length ? videos.map(video => {
+                const videoTitle = escapeHtml(video.title || "Untitled video");
+                const rawUrl = video.id
+                    ? `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`
+                    : video.url;
+                const safeUrl = typeof rawUrl === "string" && /^https?:\/\//i.test(rawUrl)
+                    ? escapeHtml(rawUrl)
+                    : "";
+                const titleContent = safeUrl
+                    ? `<a class="playlist-video-title" href="${safeUrl}" target="_blank" rel="noopener noreferrer" title="${videoTitle}">${videoTitle}</a>`
+                    : `<span class="playlist-video-title">${videoTitle}</span>`;
+
+                return `
+                  <div class="playlist-video-row">
+                    ${titleContent}
+                    <span class="playlist-video-duration">${formatDuration(video.duration)}</span>
+                    ${safeUrl ? `<button class="copy-btn playlist-copy-btn" data-url="${safeUrl}" type="button" title="Copy URL" aria-label="Copy URL for ${videoTitle}">
+                      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/>
+                        <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="2"/>
+                      </svg>
+                    </button>` : ""}
+                  </div>
+                `;
+              }).join("") : '<p class="playlist-empty">No videos found in this playlist.</p>'}
+            </div>
+          </section>
         `;
 
         const listDiv = document.getElementById("playlistVideos");
 
-        data.videos.forEach(v => {
-          const durationStr = v.duration
-              ? `${Math.floor(v.duration / 60)}:${(v.duration % 60).toString().padStart(2, "0")}` : "--:--";
-
-          const videoUrl = v.id ? `https://www.youtube.com/watch?v=${v.id}` : v.url;
-
-          listDiv.innerHTML += `
-            <div class="playlist-video-card">
-              <div class="video-thumbnail-wrapper">
-                <img src="${v.thumbnail}" alt="${v.title}" class="video-thumbnail">
-                <span class="video-duration">${durationStr}</span>
-              </div>
-              <div class="video-content">
-                <h4 class="video-title" title="${v.title}">${v.title}</h4>
-                ${v.uploader ? `<p class="video-uploader">${v.uploader}</p>` : ''}
-                <div class="video-actions">
-                  <a href="${videoUrl}" target="_blank" class="video-link">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                    Ouvrir
-                  </a>
-                  <button class="copy-btn" data-url="${videoUrl}" title="Copier l'URL">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/>
-                      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="2"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          `;
-        });
-
         // Copy Button
-        listDiv.addEventListener("click", (event) => {
-          if (event.target.classList.contains("copy-btn") || event.target.closest(".copy-btn")) {
-            const btn = event.target.closest(".copy-btn") || event.target;
+        listDiv.addEventListener("click", event => {
+          const btn = event.target.closest(".copy-btn");
+          if (btn) {
             if (btn.disabled) return;
 
             btn.disabled = true;
-            const url = btn.dataset.url;
-            navigator.clipboard.writeText(url)
+            navigator.clipboard.writeText(btn.dataset.url)
                 .then(() => {
                   const original = btn.innerHTML;
 

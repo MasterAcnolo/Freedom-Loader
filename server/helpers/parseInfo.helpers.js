@@ -47,17 +47,21 @@ function parseVideo(data) {
  * @returns {Object} Normalized playlist object.
  */
 function parsePlaylist(data) {
+  const entries = Array.isArray(data.entries) ? data.entries.filter(Boolean) : [];
+
   return {
     type: "playlist",
     title: data.title || data.id,
     channel: data.uploader,
-    count: data.entries.length,
-    videos: (data.entries || []).map(v => ({
+    channel_url: data.channel_url || data.uploader_url,
+    description: data.description,
+    count: entries.length,
+    videos: entries.map(v => ({
       id: v.id,
       title: v.title,
-      url: v.webpage_url,
+      url: v.webpage_url || v.url,
       duration: v.duration,
-      thumbnail: v.thumbnail,
+      thumbnail: v.thumbnail || v.thumbnails?.at(-1)?.url || null,
       uploader: v.uploader
     }))
   };

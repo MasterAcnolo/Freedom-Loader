@@ -20,7 +20,7 @@ module.exports = [
 
     },
     {
-        files: ["app/**", "server/**", "main.js"],
+        files: ["app/**", "server/**", "scripts/**", "main.js", "headless.js", "config.js"],
         languageOptions: {
             globals: {...globals.node}
         }

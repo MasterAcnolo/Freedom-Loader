@@ -1,31 +1,26 @@
 const path = require("path");
 const fs = require("fs");
-let app;
-try {
-  app = require("electron").app;
-} catch (e) {
-  app = null;
-}
 const config = require("../../config.js");
+const {electronApp, getResourcesPath, getUserDataPath} = require("../runtime");
 
 /**
  * Is the OS windows
  */
-const isWindows = process.platform === 'win32'
+const isWindows = process.platform === 'win32';
 
 /**
  * On windows the binaries are name.exe on Linux/macOS no
  */
-const ext = isWindows ? '.exe' : ''
+const ext = isWindows ? '.exe' : '';
 
 /**  Centralized resource paths */
 const resourcesPath = config.devMode
   ? path.join(__dirname, "../../resources")
-    : (process.resourcesPath || path.join(__dirname, "../../resources"));
+    : getResourcesPath();
 
 /**  Default download folder */
-const defaultDownloadFolder = app && typeof app.getPath === "function"
-    ? path.join(app.getPath("downloads"), "Freedom Loader")
+const defaultDownloadFolder = electronApp && typeof electronApp.getPath === "function"
+    ? path.join(electronApp.getPath("downloads"), "Freedom Loader")
     : path.join(process.env.HOME || process.cwd(), "Downloads", "Freedom Loader");
 
 /**
@@ -87,7 +82,7 @@ if (config.devMode) {
   );
 } else {
   userYtDlp = path.join(
-    app.getPath("userData"),
+    getUserDataPath(),
     `yt-dlp${ext}`
   );
 
@@ -102,6 +97,7 @@ if (config.devMode) {
   );
 
   if (!fs.existsSync(userYtDlp) && fs.existsSync(sourceYtDlp)) {
+    fs.mkdirSync(path.dirname(userYtDlp), {recursive: true});
     fs.copyFileSync(sourceYtDlp, userYtDlp);
 
     // Linux/macOS executable permission
@@ -156,9 +152,7 @@ const binaryPaths = {
  * - default themes come from app resources
  * - user themes are persisted in userData to survive updates
  */
-const userThemesPath = app && typeof app.getPath === "function"
-    ? path.join(app.getPath("userData"), "themes")
-    : path.join(process.env.HOME || process.cwd(), ".config", "Freedom Loader", "themes");
+const userThemesPath = path.join(getUserDataPath(), "themes");
 const defaultThemesSourcePath = path.join("theme");
 
 /**
@@ -243,7 +237,7 @@ function copyDirectory(src, dest) {
       }
     }
   } catch (err) {
-    throw new Error(`Copy error: ${err.message}`);
+    throw new Error(`Copy error: ${err.message}`, {cause: err});
   }
 }
 

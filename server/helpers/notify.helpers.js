@@ -1,6 +1,14 @@
-const { Notification, shell } = require("electron");
 const { iconPaths } = require("./path.helpers");
 const { logger } = require("../logger");
+const {isElectronRuntime} = require("../runtime");
+
+let Notification;
+let shell;
+if (isElectronRuntime) {
+  const electron = require("electron");
+  Notification = electron.Notification;
+  shell = electron.shell;
+}
 
 /**
  * Set that is holding all notifications. Used to avoid Race Condition and notification crash
@@ -20,6 +28,7 @@ const activeNotifications = new Set();
 function notifyDownloadFinished(folder, notifyEnabled = true) {
   if (!notifyEnabled) return;
   if (!folder) return;
+  if (!Notification) return;
 
   const notif = new Notification({
     title: "Freedom Loader",
@@ -61,6 +70,8 @@ function notifyDownloadFinished(folder, notifyEnabled = true) {
  * Clicking the notification opens a tutorial link.
  */
 function notifyCookiesBrowserError(){
+  if (!Notification) return;
+
   const notif = new Notification({
     title: "Cookies Error",
     body: "Unable to retrieve cookies. Please log in to your browser and click here to view the tutorial.",
@@ -90,6 +101,8 @@ function notifyCookiesBrowserError(){
  * Clicking the notification opens an installation guide.
  */
 function notifyFirefoxBrowserMissing() {
+  if (!Notification) return;
+
   const notif = new Notification({
     title: "Firefox Missing",
     body: "Firefox was not found on your system. Click here to follow the installation guide",

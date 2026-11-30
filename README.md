@@ -76,6 +76,7 @@ The primary goal is to make media downloading accessible to users who want offli
 - **Single instance enforcement** - Prevents multiple app instances from running simultaneously
 - **Native dependency validation** - Startup checks for yt-dlp, FFmpeg, FFprobe, and Deno binaries
 - **Rate limiting** - Express-based request throttling to prevent server overload
+- **[Headless mode](#headless-mode)** - Run the local API and download engine without opening the desktop interface
 - **Graceful shutdown** - Proper cleanup of servers, logs, and RPC connections
 - **System notifications** - Windows notifications on download completion (clickable to open folder)
 - **Splash screen** - animated loading screen on startup
@@ -153,7 +154,6 @@ freedom-loader
 |---------------|---------------------------------------------------------|--------------------------------------|
 | **Downloads** | `C:\Users\[USERNAME]\Downloads\Freedom Loader`          | `~/Downloads/Freedom Loader`         |
 | **Logs**      | `C:\Users\[USERNAME]\AppData\Local\FreedomLoader\logs\` | `~/.local/share/FreedomLoader/logs/` |
-| **Cache**     | `%APPDATA%\Freedom Loader\changelog-cache.json` | `~/.config/Freedom Loader/changelog-cache.json` |
 
 > [!NOTE]
 > The download folder can be changed anytime via the "Edit" button in the UI, on both platforms.
@@ -174,12 +174,95 @@ freedom-loader
 
 ### Local HTTP API
 
-When Freedom Loader is running, its HTTP API is available only on `127.0.0.1:8787`.
-It is intended for local integrations and is not exposed to other devices on the network.
+The desktop app's HTTP API listens on `127.0.0.1:8788` by default; headless mode uses `127.0.0.1:8787`. Both bind to the local computer and are not exposed to other devices on the network. The `/` page is the Electron UI and is not part of the public API.
+
+Open the interactive Swagger UI at [http://localhost:8788/api](http://localhost:8788/api) for the desktop app or [http://localhost:8787/api](http://localhost:8787/api) for headless mode. It loads the bundled OpenAPI spec from `/api/openapi.yaml` and works without an external Swagger service.
 
 | Method | Endpoint | Purpose |
 |--------|----------|---------|
 | `GET` | `/health` | Returns `{"status":"ok"}` when the server is available |
+| `GET`, `POST` | `/info` | Fetches normalized video or playlist metadata |
+| `POST` | `/download` | Starts a download and immediately returns a `downloadId` |
+| `POST` | `/download/cancel` | Cancels the current download |
+| `GET` | `/download/{downloadId}/events` | Per-download SSE stream with an initial snapshot and live events |
+| `GET` | `/download/progress` | SSE stream of progress values |
+| `GET` | `/download/speed` | SSE stream of transfer speed |
+| `GET` | `/download/stage` | SSE stream of the current stage |
+| `GET` | `/download/playlist-info` | SSE stream of playlist item progress |
+
+### Headless mode
+
+The API and download engine can run in a separate Node.js process without opening the Electron window or system tray. From the application repository, run:
+
+```bash
+npm run start:headless
+```
+
+The service stays active until `Ctrl+C` (or a `SIGTERM`) and keeps the existing API/SSE contract on `127.0.0.1:8787`. Check that it is ready with `curl http://127.0.0.1:8787/health`. Headless mode does not show desktop notifications, start Discord Rich Presence, or initialize UI-only features. The required yt-dlp, FFmpeg and Deno binaries must be available in the platform's `resources/binaries` folder when running from source.
+
+Installed Windows and Linux packages include a Node runtime and launcher in the installed application's `resources/headless` folder. Open that folder from a terminal and run `start-headless.cmd` on Windows or `./start-headless` on Linux. This starts the API without opening Electron; keep the terminal open while using it. There is no separate desktop shortcut for headless mode.
+
+Once it is running, check `http://127.0.0.1:8787/health` or open `http://127.0.0.1:8787/api` for the interactive Swagger UI. Use the same HTTP endpoints and SSE events described in the [API guide](https://docs.freedomloader.acnolo.fr/api). The launcher uses the same user configuration and data locations as the desktop app. Run only one mode at a time on a given port.
+
+#### Environment variables
+
+The following variables can be used to configure headless mode. The packaged launchers set the packaged-mode variables automatically.
+
+| Variable | Purpose | Default / behavior |
+|----------|---------|--------------------|
+| `FREEDOM_LOADER_PORT` | Override the HTTP API port | Desktop: `8788`; headless: `8787` |
+| `FREEDOM_LOADER_USER_DATA` | Override the directory for user configuration and settings | Windows: `%APPDATA%\Freedom Loader`; macOS: `~/Library/Application Support/Freedom Loader`; Linux: `$XDG_CONFIG_HOME/Freedom Loader` or `~/.config/Freedom Loader` |
+| `FREEDOM_LOADER_DATA` | Override the directory for logs and application data | Windows: `%LOCALAPPDATA%\FreedomLoader`; Linux/macOS: `$XDG_DATA_HOME/FreedomLoader` or `~/.local/share/FreedomLoader` |
+| `FREEDOM_LOADER_RESOURCES` | Override the packaged resources directory (including bundled binaries) | Inferred from the app/package |
+| `FREEDOM_LOADER_HEADLESS` | Select the Node-only runtime without loading Electron | Set automatically by `npm run start:headless` and packaged launchers |
+| `FREEDOM_LOADER_PACKAGED` | Tell the Node runtime it is running from an installed package | Set automatically by packaged launchers |
+
+#### Start and monitor a download
+
+```bash
+response=$(curl --silent --show-error --request POST 'http://127.0.0.1:8787/download' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "source": "MyIntegration",
+    "url": "https://www.youtube.com/watch?v=VIDEO_ID",
+    "audioOnly": false,
+    "quality": "best",
+    "codec": "h264",
+    "outputFolder": "/path/to/downloads"
+  }')
+
+echo "$response"
+events_url=$(printf '%s' "$response" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).eventsUrl')
+curl --no-buffer "http://127.0.0.1:8787${events_url}"
+```
+
+The start request responds immediately with HTTP `202 Accepted` and JSON containing `downloadId` and `eventsUrl`. Subscribe to that URL to receive an initial `snapshot` with the latest known values, followed by live `status`, `progress`, `speed`, `stage`, `playlist-info`, and terminal `completed` or `failed` events. This allows clients to subscribe after starting without missing early progress. A completed job's snapshot is retained in memory for up to 20 recent jobs.
+
+`source` and `url` are required. `quality` accepts `best`, `medium`, `worst`, `1080`, `720`, or `480`; an unknown value uses `best`. `codec` accepts `av01`, `vp9.2`, `vp9`, `h265`, `h264`, `vp8`, `h263`, or `theora`; when omitted, the configured codec is used, and unsupported codecs fall back to `h264`. `audioOnly` accepts a boolean or the string `"1"`. The destination can be given as `outputFolder` or `savePath` and is subject to path validation. If another download is active, its event stream reports a `failed` event.
+
+#### Fetch video or playlist information
+
+```bash
+curl --get 'http://127.0.0.1:8787/info' \
+  --data-urlencode 'source=MyIntegration' \
+  --data-urlencode 'url=https://www.youtube.com/watch?v=VIDEO_ID&list=PLAYLIST_ID'
+```
+
+The `source` and `url` values are required. For `POST /info`, send the same fields as a JSON body. The response is a normalized video or playlist object.
+
+#### Follow download progress with SSE
+
+The global streams remain available for the application UI and legacy integrations:
+
+```bash
+curl --no-buffer 'http://127.0.0.1:8787/download/progress'
+```
+
+The other global streams are `/download/speed`, `/download/stage`, and `/download/playlist-info`. The per-download stream returned in `eventsUrl` is recommended for integrations; it sends named events with JSON data and replays the latest state on connection. Disconnecting from any SSE stream does not cancel the download.
+
+The canonical [OpenAPI/Swagger specification](./openapi.yaml) lives in this application repository. Browse it locally at `/api`, in [Swagger Editor](https://editor.swagger.io/?url=https%3A%2F%2Fraw.githubusercontent.com%2FMasterAcnolo%2FFreedom-Loader%2Fmain%2Fopenapi.yaml), or read the [API reference](https://docs.freedomloader.acnolo.fr/api).
+
+For the full explanation of how downloads are validated, passed to yt-dlp, tracked over IPC or HTTP/SSE, and completed, see the [download lifecycle documentation](https://docs.freedomloader.acnolo.fr/features/download-lifecycle).
 
 ### Advanced Configuration
 
@@ -255,7 +338,6 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
   "downloadSystem": true,
   "notifySystem": true,
   "enableHardwareAcceleration": true,
-  "showChanglogsAfterUpdate": true,
   "theme": "dark", 
   "downloadPath": "path/to/folder"
 }
@@ -281,7 +363,6 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
 | `downloadSystem`             | boolean | `true`   | Enable download system                                     |
 | `notifySystem`               | boolean | `true`   | Enable system notifications                                |
 | `enableHardwareAcceleration` | boolean | `true`   | Enable Hardware Acceleration                               |
-| `showChanglogsAfterUpdate`   | boolean | `true`   | Auto-display changelog popup after and update              |
 | `theme`                      | string  | `dark`   | Current Theme Name                                         |
 | `downloadPath`               | string  | null     | Custom Output Folder Path Name                             |
 

@@ -37,7 +37,7 @@ Freedom Loader is a desktop application that performs downloads on the user's de
 - **yt-dlp updates:** When enabled in settings, the app runs yt-dlp's update command at startup. This behavior can be disabled with the `autoUpdateYtDlp` setting.
 - **Discord Rich Presence:** When enabled, Freedom Loader connects to the local Discord client and shares the application's configured presence, including its name/version and project status.
 
-The local Express server binds to `127.0.0.1:8787`, not to all network interfaces. This limits direct access from other machines but does not prevent other software running on the same device from making local requests.
+The local Express server binds to loopback, not to all network interfaces. By default, the desktop app listens on `127.0.0.1:8788` and headless mode on `127.0.0.1:8787`. This limits direct access from other machines but does not prevent other software running on the same device from making local requests.
 
 The Electron window disables Node.js integration and enables context isolation. Renderer features use the APIs explicitly exposed through the preload bridge.
 

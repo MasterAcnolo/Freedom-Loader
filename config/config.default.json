@@ -2,6 +2,7 @@
   "systemTray": false,
   "discordRPC": true,
   "autoCheckInfo": true,
+  "nerdInfoDisplay": false,
   "addThumbnail": true,
   "addMetadata": true,
   "verboseLogs": false,

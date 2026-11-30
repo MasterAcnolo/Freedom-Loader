@@ -18,6 +18,7 @@ function registerFeatureAPIHandlers(){
         "systemTray",
         "discordRPC",
         "autoCheckInfo",
+        "nerdInfoDisplay",
         "addThumbnail",
         "addMetadata",
         "verboseLogs",

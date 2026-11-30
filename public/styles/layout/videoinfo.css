@@ -17,6 +17,7 @@
   user-select: text;
   word-wrap: break-word;
   display: flex;
+  flex-wrap: wrap;
   gap: 15px;
 }
 
@@ -81,6 +82,56 @@
 
 #videoInfo .details p {
   margin: 0;
+}
+
+.nerd-info {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--video-info-text-color) 16%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--video-info-text-color) 5%, transparent);
+  color: var(--video-info-text-color);
+}
+
+.nerd-info[hidden] {
+  display: none;
+}
+
+.nerd-info-title {
+  margin: 0;
+  color: var(--video-info-link-color);
+  font-weight: 700;
+}
+
+.nerd-info-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0 0;
+}
+
+.nerd-info-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--video-info-text-color) 10%, transparent);
+}
+
+.nerd-info-item dt {
+  opacity: 0.75;
+}
+
+.nerd-info-item dd {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 #videoInfo img {

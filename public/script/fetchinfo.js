@@ -21,6 +21,67 @@ function formatSize(bytes) {
 }
 
 /**
+ * Renders available yt-dlp technical metadata for a video.
+ *
+ * @param {Object} data - Normalized video metadata.
+ * @param {boolean} enabled - Whether the advanced metadata section is enabled.
+ * @returns {string} HTML for the technical metadata section, or an empty string.
+ */
+function renderNerdInfo(data, enabled) {
+  const resolution = data.width && data.height
+      ? `${data.width} × ${data.height}`
+      : data.resolution;
+  const fields = [
+    ["Source", data.extractor],
+    ["Format", data.format],
+    ["Format ID", data.format_id],
+    ["Container", data.ext],
+    ["Resolution", resolution],
+    ["Frame rate", formatNerdNumber(data.fps, " fps")],
+    ["Dynamic range", data.dynamic_range],
+    ["Video codec", data.vcodec],
+    ["Video bitrate", formatNerdNumber(data.vbr, " kb/s")],
+    ["Audio codec", data.acodec],
+    ["Audio bitrate", formatNerdNumber(data.abr, " kb/s")],
+    ["Total bitrate", formatNerdNumber(data.tbr, " kb/s")],
+    ["Sample rate", formatNerdNumber(data.asr, " Hz")],
+    ["Audio channels", data.audio_channels],
+    ["File size", formatSize(data.filesize)],
+    ["Estimated file size", formatSize(data.filesize_approx)],
+    ["Protocol", data.protocol]
+  ].filter(([, value]) => value !== undefined && value !== null && value !== "" && value !== "Unknown" && value !== "none");
+
+  if (!fields.length) return "";
+
+  return `
+    <section class="nerd-info" ${enabled ? "" : "hidden"} aria-label="Nerd Info Display">
+      <h4 class="nerd-info-title">Nerd Info Display</h4>
+      <dl class="nerd-info-list">
+        ${fields.map(([label, value]) => `
+          <div class="nerd-info-item">
+            <dt>${escapeHtml(label)}</dt>
+            <dd>${escapeHtml(value)}</dd>
+          </div>
+        `).join("")}
+      </dl>
+    </section>
+  `;
+}
+
+/**
+ * Formats a finite numeric metadata value with its unit.
+ *
+ * @param {*} value - Metadata value to format.
+ * @param {string} unit - Unit to append.
+ * @returns {string|undefined} Formatted value, or undefined when unavailable.
+ */
+function formatNerdNumber(value, unit) {
+  return typeof value === "number" && Number.isFinite(value)
+      ? `${value}${unit}`
+      : undefined;
+}
+
+/**
  * Escapes HTML special characters in a string to prevent XSS attacks.
  *
  * @param {*} value - Value to safely render in HTML.
@@ -109,6 +170,12 @@ async function init() {
     const infoDiv = document.getElementById("videoInfo");
     const loaderBox = document.getElementById("loaderBox");
     const form = document.getElementById("downloadForm");
+    const nerdInfoToggle = document.getElementById("nerdInfoDisplay");
+
+    nerdInfoToggle?.addEventListener("change", () => {
+      const nerdInfo = infoDiv.querySelector(".nerd-info");
+      if (nerdInfo) nerdInfo.hidden = !nerdInfoToggle.checked;
+    });
 
     // Input caché pour stocker le titre de la playlist
     let playlistTitleInput = document.getElementById("playlistTitle");
@@ -312,6 +379,7 @@ async function init() {
 
       const sizeStr = formatSize(data.filesize_approx);
       const readableDate = formatDate(data.upload_date);
+      const nerdInfoHtml = renderNerdInfo(data, configFeatures.nerdInfoDisplay);
 
       const isPlaylist = url.includes("list=");
 
@@ -331,6 +399,7 @@ async function init() {
             </div>
             
           </div>
+          ${nerdInfoHtml}
       `;
 
       infoDiv.classList.add("visible");

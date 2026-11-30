@@ -48,7 +48,7 @@ The primary goal is to make media downloading accessible to users who want offli
 ### Core Functionality
 
 - **Multi-format downloads** - MP4 video with full metadata or MP3 audio with embedded artwork
-- **Video information preview** - Fetch and display video metadata before downloading
+- **Video information preview** - Fetch and display video metadata before downloading, with optional **Nerd Info Display** for technical details such as format, codecs, bitrates, resolution, and FPS
 - **Quality selection** - Choose from best, medium, lowest quality or specific resolutions (1080p, 720p, 480p)
 - **Playlist support** - Download entire playlists with optional auto-download mode
 - **Metadata embedding** - Automatic retrieval and embedding of title, artist, duration, and thumbnail
@@ -325,6 +325,7 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
   "systemTray": true,
   "discordRPC": true,
   "autoCheckInfo": true,
+  "nerdInfoDisplay": false,
   "addThumbnail": true,
   "addMetadata": true,
   "verboseLogs": false,
@@ -350,6 +351,7 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
 | `systemTray`                 | boolean | `false`  | Allow app to minimize on close                             |
 | `discordRPC`                 | boolean | `true`   | Enable Discord Rich Presence integration                   |
 | `autoCheckInfo`              | boolean | `true`   | Automatically fetch video information on URL paste         |
+| `nerdInfoDisplay`            | boolean | `false`  | Show detailed technical metadata in the single-video preview |
 | `addThumbnail`               | boolean | `true`   | Embed thumbnail in downloaded audio files                  |
 | `addMetadata`                | boolean | `true`   | Add metadata tags to downloaded files                      |
 | `verboseLogs`                | boolean | `false`  | Enable detailed logging for debugging                      |

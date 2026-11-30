@@ -106,7 +106,7 @@ function saveTheme(themeId) {
  * @param {Array} themes
  */
 function populateThemeSelect(themes) {
-  themeSelect.innerHTML = "";
+  themeSelect.replaceChildren();
 
   for (const theme of themes) {
     const option = document.createElement("option");

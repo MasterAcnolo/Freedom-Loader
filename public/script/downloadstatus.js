@@ -3,6 +3,8 @@ const statusDiv = document.getElementById("downloadStatus");
 const button = form.querySelector("button[type=\"submit\"]");
 const stopBtn = document.getElementById("stopBtn");
 
+stopBtn?.addEventListener("click", stopDownload);
+
 /**
  * Indicates whether a download process is currently active.
  * Used to prevent duplicate submissions and to gate UI actions
@@ -63,7 +65,7 @@ form.addEventListener("submit", async (e) => {
       if (features.notifySystem) {
         window.showSuccess("Download completed!");
       }
-    } catch (e) {
+    } catch {
       window.showSuccess("Download completed!");
     }
 
@@ -100,7 +102,7 @@ function showInitialProgress() {
   if (progressWrapper) progressWrapper.style.display = "block";
   if (progressBarText) {
     progressBarText.style.display = "block";
-    progressBarText.innerHTML = "0%";
+    progressBarText.textContent = "0%";
   }
   if (speedElement) {
     speedElement.style.display = "block";

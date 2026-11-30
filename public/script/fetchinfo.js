@@ -98,6 +98,23 @@ function escapeHtml(value) {
 }
 
 /**
+ * Accepts HTTP(S) URLs for use in rendered links and images.
+ *
+ * @param {*} value - Candidate URL.
+ * @returns {string} A normalized HTTP(S) URL, or an empty string when invalid.
+ */
+function safeHttpUrl(value) {
+  if (typeof value !== "string") return "";
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
  * Formats a duration in seconds as minutes and seconds, or hours when needed.
  *
  * @param {number} duration - Duration in seconds.
@@ -230,21 +247,19 @@ async function init() {
       if (data.type === "playlist") {
         const videos = Array.isArray(data.videos) ? data.videos : [];
         const firstVideo = videos[0];
-        const coverUrl = firstVideo?.thumbnail;
+        const coverUrl = safeHttpUrl(firstVideo?.thumbnail);
         const title = escapeHtml(data.title || "Untitled playlist");
         const channel = escapeHtml(data.channel);
         const description = escapeHtml(data.description);
         const count = Number.isFinite(data.count) ? data.count : videos.length;
         const totalDuration = formatTotalDuration(videos);
-        const playlistUrl = /^https?:\/\//i.test(url) ? escapeHtml(url) : "";
-        const channelUrl = typeof data.channel_url === "string" && /^https?:\/\//i.test(data.channel_url)
-            ? escapeHtml(data.channel_url)
-            : "";
+        const playlistUrl = safeHttpUrl(url);
+        const channelUrl = safeHttpUrl(data.channel_url);
         const titleContent = playlistUrl
-            ? `<a class="playlist-title-link" href="${playlistUrl}" target="_blank" rel="noopener noreferrer" title="${title}">${title}</a>`
+            ? `<a class="playlist-title-link" href="${escapeHtml(playlistUrl)}" target="_blank" rel="noopener noreferrer" title="${title}">${title}</a>`
             : title;
         const channelContent = channelUrl
-            ? `<a class="playlist-channel-link" href="${channelUrl}" target="_blank" rel="noopener noreferrer">${channel}</a>`
+            ? `<a class="playlist-channel-link" href="${escapeHtml(channelUrl)}" target="_blank" rel="noopener noreferrer">${channel}</a>`
             : channel;
 
         playlistTitleInput.value = data.title || "";
@@ -290,9 +305,7 @@ async function init() {
                 const rawUrl = video.id
                     ? `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`
                     : video.url;
-                const safeUrl = typeof rawUrl === "string" && /^https?:\/\//i.test(rawUrl)
-                    ? escapeHtml(rawUrl)
-                    : "";
+                const safeUrl = escapeHtml(safeHttpUrl(rawUrl));
                 const titleContent = safeUrl
                     ? `<a class="playlist-video-title" href="${safeUrl}" target="_blank" rel="noopener noreferrer" title="${videoTitle}">${videoTitle}</a>`
                     : `<span class="playlist-video-title">${videoTitle}</span>`;
@@ -379,23 +392,37 @@ async function init() {
 
       const sizeStr = formatSize(data.filesize_approx);
       const readableDate = formatDate(data.upload_date);
-      const nerdInfoHtml = renderNerdInfo(data, configFeatures.nerdInfoDisplay);
-
       const isPlaylist = url.includes("list=");
+      const thumbnailUrl = safeHttpUrl(data.thumbnail);
+      const videoUrl = safeHttpUrl(isPlaylist ? url : data.webpage_url);
+      const channelUrl = safeHttpUrl(data.channel_url);
+      const videoTitle = escapeHtml(data.title || "Untitled video");
+      const extractor = escapeHtml(data.extractor || "video");
+      const uploader = escapeHtml(data.uploader || "Unknown");
+      const nerdInfoHtml = renderNerdInfo(data, configFeatures.nerdInfoDisplay);
+      const titleContent = videoUrl
+          ? `<a class="custom-link" id="title" href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer">${videoTitle}</a>`
+          : `<span class="custom-link" id="title">${videoTitle}</span>`;
+      const uploaderContent = channelUrl
+          ? `<a class="custom-link" href="${escapeHtml(channelUrl)}" target="_blank" rel="noopener noreferrer"><strong>${uploader}</strong></a>`
+          : `<strong>${uploader}</strong>`;
+      const thumbnailContent = thumbnailUrl
+          ? `<img src="${escapeHtml(thumbnailUrl)}" alt="Thumbnail of ${videoTitle} from ${extractor}">`
+          : "";
 
       infoDiv.innerHTML = `
           <div class="thumb-wrapper ${isPlaylist ? "is-playlist" : ""}">
-            <img src="${data.thumbnail}" alt="Thumbnail of ${data.title} from ${data.extractor}">
+            ${thumbnailContent}
           </div>
           <div class="title-uploader">
           
-            <a class="custom-link" id="title" href="${isPlaylist ? url : data.webpage_url}" target="_blank">${data.title}</a>
-            <p style="display: flex; gap: 5px; margin: 0"> by <a class="custom-link" href="${data.channel_url}" target="_blank"> <strong>${data.uploader || "Unknown"}</strong></a> </p> 
+            ${titleContent}
+            <p style="display: flex; gap: 5px; margin: 0"> by ${uploaderContent} </p>
             
             <div class="details">
-              <p><strong>Duration :</strong> ${durationStr}</p>
-              <p><strong>Upload Date :</strong> ${readableDate}</p>
-              <p><strong>Estimed Size :</strong> ${sizeStr}</p>
+              <p><strong>Duration :</strong> ${escapeHtml(durationStr)}</p>
+              <p><strong>Upload Date :</strong> ${escapeHtml(readableDate)}</p>
+              <p><strong>Estimed Size :</strong> ${escapeHtml(sizeStr)}</p>
             </div>
             
           </div>

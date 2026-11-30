@@ -24,8 +24,8 @@ const playlistInfoEvt = new EventSource("/download/playlist-info");
  */
 function startProgress() {
   progressBar.style.width = "0%";
-  progressBarText.innerHTML = "0%";
-  speedElement.innerHTML = "0 Mib/s";
+  progressBarText.textContent = "0%";
+  speedElement.textContent = "0 Mib/s";
 }
 
 /**
@@ -53,7 +53,7 @@ function updateProgress(percent) {
   }
 
   progressBar.style.width = `${percent}%`;
-  progressBarText.innerHTML = `${percent}%`;
+  progressBarText.textContent = `${percent}%`;
 }
 
 /**

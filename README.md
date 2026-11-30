@@ -189,6 +189,33 @@ Open the interactive Swagger UI at [http://localhost:8787/api](http://localhost:
 | `GET` | `/download/stage` | SSE stream of the current stage |
 | `GET` | `/download/playlist-info` | SSE stream of playlist item progress |
 
+### Headless mode
+
+The API and download engine can run in a separate Node.js process without opening the Electron window or system tray. From the application repository, run:
+
+```bash
+npm run start:headless
+```
+
+The service stays active until `Ctrl+C` (or a `SIGTERM`) and keeps the existing API/SSE contract on `127.0.0.1:8787`. Check that it is ready with `curl http://127.0.0.1:8787/health`. Headless mode does not show desktop notifications, start Discord Rich Presence, or initialize UI-only features. The required yt-dlp, FFmpeg and Deno binaries must be available in the platform's `resources/binaries` folder when running from source.
+
+Run either the desktop app or headless service for a given port, not both at once. Both modes share the same local configuration and download folder.
+
+Installed Windows and Linux packages include a Node runtime and launcher under the application's `resources/headless` folder (`start-headless.cmd` on Windows, `start-headless` on Linux). This starts the same local API without starting Electron. Headless mode reads the same user configuration and data locations as the desktop app.
+
+#### Environment variables
+
+The following variables can be used to configure headless mode. The packaged launchers set the packaged-mode variables automatically.
+
+| Variable | Purpose | Default / behavior |
+|----------|---------|--------------------|
+| `FREEDOM_LOADER_PORT` | HTTP API port (desktop and headless) | `8787` |
+| `FREEDOM_LOADER_USER_DATA` | Override the directory for user configuration and settings | Windows: `%APPDATA%\Freedom Loader`; macOS: `~/Library/Application Support/Freedom Loader`; Linux: `$XDG_CONFIG_HOME/Freedom Loader` or `~/.config/Freedom Loader` |
+| `FREEDOM_LOADER_DATA` | Override the directory for logs and application data | Windows: `%LOCALAPPDATA%\FreedomLoader`; Linux/macOS: `$XDG_DATA_HOME/FreedomLoader` or `~/.local/share/FreedomLoader` |
+| `FREEDOM_LOADER_RESOURCES` | Override the packaged resources directory (including bundled binaries) | Inferred from the app/package |
+| `FREEDOM_LOADER_HEADLESS` | Select the Node-only runtime without loading Electron | Set automatically by `npm run start:headless` and packaged launchers |
+| `FREEDOM_LOADER_PACKAGED` | Tell the Node runtime it is running from an installed package | Set automatically by packaged launchers |
+
 #### Start and monitor a download
 
 ```bash

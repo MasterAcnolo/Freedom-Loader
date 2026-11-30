@@ -1,18 +1,7 @@
 const packageJson = require("./package.json");
-let app;
-try {
-  app = require("electron").app;
-} catch (e) {
-  app = null;
-}
 const fs = require("fs");
 const path = require("path");
-
-/**
- * Indicates whether the application is running in development mode.
- * Determined by Electron's packaging state.
- */
-const devMode = app && !app.isPackaged ? true : app ? !app.isPackaged || process.env.NODE_ENV === "test" : process.env.NODE_ENV !== "production";
+const {devMode, getResourcesPath, getUserDataPath} = require("./server/runtime");
 
 /**
  * Resolves the configuration file path depending on runtime environment.
@@ -43,14 +32,11 @@ function resolveConfigPath() {
     return devConfigPath;
   }
 
-  const userConfigPath = path.join(app.getPath("userData"), "config.json");
+  const userConfigPath = path.join(getUserDataPath(), "config.json");
 
   if (!fs.existsSync(userConfigPath)) {
-    const defaultConfigPath = path.join(
-      process.resourcesPath,
-      "config",
-      "config.default.json"
-    );
+    const defaultConfigPath = getDefaultConfigPath();
+    fs.mkdirSync(path.dirname(userConfigPath), {recursive: true});
     fs.copyFileSync(defaultConfigPath, userConfigPath);
   }
 
@@ -68,9 +54,14 @@ const featuresPath = resolveConfigPath();
  * @returns {string} Absolute path to the default configuration file
  */
 function getDefaultConfigPath() {
-  return devMode
-      ? path.join(__dirname, "config", "config.default.json")
-      : path.join(process.resourcesPath, "config", "config.default.json");
+  if (devMode) {
+    return path.join(__dirname, "config", "config.default.json");
+  }
+
+  const resourcesConfigPath = path.join(getResourcesPath(), "config", "config.default.json");
+  return fs.existsSync(resourcesConfigPath)
+    ? resourcesConfigPath
+    : path.join(__dirname, "config", "config.default.json");
 }
 
 /**
@@ -124,7 +115,7 @@ function loadFeatures() {
 function reloadFeatures() {
   try {
     return loadFeatures();
-  } catch (err) {
+  } catch {
     // Fallback to cached snapshot if file read fails
     return configFeatures;
   }

@@ -2,7 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const notify = require("./notify.helpers");
 const { logger } = require("../logger");
-const {sendToast} = require("../../app/toastNotifier");
+const {isElectronRuntime} = require("../runtime");
 
 /**
  * Detects the first supported browser installed on the system.
@@ -54,10 +54,12 @@ function getUserBrowser() {
     logger.warn("No supported browser found on the system");
     notify.notifyFirefoxBrowserMissing();
 
-    sendToast(
-        "Firefox was not found on your system. Please install Firefox to import browser cookies.",
-        "error",
-    );
+    if (isElectronRuntime) {
+      require("../../app/toastNotifier").sendToast(
+          "Firefox was not found on your system. Please install Firefox to import browser cookies.",
+          "error",
+      );
+    }
   } else {
     logger.info("Browser found: firefox");
   }

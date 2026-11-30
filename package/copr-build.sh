@@ -2,7 +2,7 @@
 git clone --depth 1 https://github.com/MasterAcnolo/Freedom-Loader.git src
 cd src
 npm ci
-npx electron-builder --linux dir
+npm run build:linux -- --dir
 
 VERSION=$(node -p "require('./package.json').version")
 tar czf "$resultdir/freedom-loader-$VERSION.tar.gz" -C dist linux-unpacked

@@ -2,7 +2,7 @@
   "name": "freedom-loader",
   "desktopName": "com.masteracnolo.freedomloader",
   "productName": "Freedom Loader",
-  "version": "1.6.5",
+  "version": "1.7.0",
   "author": "MasterAcnolo <MasterAcnolo@users.noreply.github.com>",
   "description": "Free and open-source GUI for yt-dlp — download video and audio from hundreds of platforms",
   "homepage": "https://freedomloader.acnolo.fr/",
@@ -17,14 +17,15 @@
   "main": "main.js",
   "scripts": {
     "start": "electron --no-warnings .",
+    "start:headless": "node ./headless.js",
     "start:warn": "electron --trace-warnings .",
     "dev": "nodemon --watch server --watch app --watch main.js --watch config.js --ext js,json --exec \"electron --no-warnings .\"",
     "electron:debug": "WAYLAND_DEBUG=1 ELECTRON_ENABLE_LOGGING=1 ELECTRON_ENABLE_STACK_DUMPING=1 electron --enable-logging --v=1 .",
-    "build": "electron-builder",
-    "build:win": "electron-builder --win",
-    "build:linux": "electron-builder --linux",
+    "build": "node scripts/build.js",
+    "build:win": "node scripts/prepare-headless-runtime.js win && electron-builder --win",
+    "build:linux": "node scripts/prepare-headless-runtime.js linux && electron-builder --linux",
     "build:rpm": "npm run clean:dist && npm run build:linux && bash scripts/create-copr-package.sh",
-    "build:all": "electron-builder -wl",
+    "build:all": "npm run build:linux && npm run build:win",
     "clean:dist": "rm -rf dist/ && rm -rf srpm-out/",
     "release": "bash scripts/release.sh",
     "release:publish": "bash scripts/release.sh --publish",
@@ -83,6 +84,7 @@
       "config/config.default.json",
       "config.js",
       "main.js",
+      "headless.js",
       "preload.js",
       "package.json",
       "openapi.yaml",
@@ -91,6 +93,16 @@
       "!node_modules/**/*.map",
       "!**/test/**",
       "!**/__tests__/**"
+    ],
+    "asarUnpack": [
+      "headless.js",
+      "config.js",
+      "package.json",
+      "openapi.yaml",
+      "config/config.default.json",
+      "public/**/*",
+      "server/**/*",
+      "node_modules/**/*"
     ],
     "directories": {
       "buildResources": "build"
@@ -132,6 +144,14 @@
             "ffprobe.exe",
             "deno.exe"
           ]
+        },
+        {
+          "from": "node_modules/node-win-x64/bin/node.exe",
+          "to": "headless/node.exe"
+        },
+        {
+          "from": "scripts/headless-windows.cmd",
+          "to": "headless/start-headless.cmd"
         }
       ]
     },
@@ -167,6 +187,14 @@
             "ffprobe",
             "deno"
           ]
+        },
+        {
+          "from": "node_modules/node-linux-x64/bin/node",
+          "to": "headless/node"
+        },
+        {
+          "from": "scripts/headless-linux.sh",
+          "to": "headless/start-headless"
         }
       ]
     },

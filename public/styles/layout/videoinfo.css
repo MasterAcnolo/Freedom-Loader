@@ -53,11 +53,14 @@
   max-height: 1500px; 
 }
 
+#videoInfo:has(> .video-info-error) {
+    padding: 0.5em 1em;
+}
+
 .video-info-error {
   width: 100%;
   box-sizing: border-box;
   padding: 0.5rem;
-  border-left: 3px solid var(--video-info-link-color);
   border-radius: 4px;
   background: var(--video-info-bg-color);
   color: var(--video-info-text-color);

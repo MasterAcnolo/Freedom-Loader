@@ -288,10 +288,6 @@ async function init() {
                   <span class="playlist-detail-value">${channelContent}</span>
                 </div>` : ""}
               </div>
-              ${description ? `<details class="playlist-description">
-                <summary>Description</summary>
-                <p>${description}</p>
-              </details>` : ""}
             </div>
           </section>
           <section class="playlist-list-panel" aria-label="Playlist videos">

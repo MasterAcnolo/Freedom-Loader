@@ -63,8 +63,12 @@ const ALLOWED_QUALITIES = new Set(["best", "medium", "worst", "1080", "720", "48
  * @returns {Promise<{success: boolean, message: string, outputFolder: string}>}
  */
 function prepareDownloadOptions(body = {}) {
-  if(!body.url || !body.source){
-    throw Object.assign(new Error("Missing required parameters"), {code: "MISSING_PARAMETERS"});
+  if(!body.url){
+    throw Object.assign(new Error("Missing required url parameters"), {code: "MISSING_PARAMETERS"});
+  }
+
+  if (!body.source){
+    throw Object.assign(new Error("Missing required source parameters"), {code: "MISSING_PARAMETERS"});
   }
 
   const options = {
@@ -158,6 +162,7 @@ async function performDownload(options, onEvent) {
     [playlistHandler]
   );
 
+  logger.info("Download Done !")
   notifyDownloadFinished(outputFolder, configFeatures.notifySystem);
   return {success: true, message: "Download Done !", outputFolder};
 }

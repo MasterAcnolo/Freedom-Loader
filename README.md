@@ -146,6 +146,9 @@ chmod +x Freedom-Loader-1.x.y.AppImage
 Once installed via any method, launch Freedom Loader from your application menu, or from a terminal with:
 ```bash
 freedom-loader
+# or headless version
+freedom-loader-headless
+
 ```
 
 ### File Locations

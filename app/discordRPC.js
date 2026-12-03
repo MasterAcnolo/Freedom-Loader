@@ -109,6 +109,19 @@ function startRPC() {
   });
 }
 
+async function stopRPC() {
+  if (rpc) {
+    try {
+      if (intervalId) clearInterval(intervalId);
+        rpc.clearActivity();
+
+    } catch (err) {
+      // Since 1.6.2, it no longer print the error. This is because if discord is not opened, it will send an error.
+      // logger.error("Error while closing the RPC:", err);
+    }
+  }
+}
+
 /**
  * Gracefully stops Discord Rich Presence connection.
  *
@@ -118,7 +131,7 @@ function startRPC() {
  * - Destroy RPC transport connection
  * - Handle cleanup errors safely
  */
-async function stopRPC() {
+async function destroyRPC() {
   if (rpc) {
     try {
       if (intervalId) clearInterval(intervalId);
@@ -133,4 +146,4 @@ async function stopRPC() {
 }
 
 
-module.exports = { startRPC, stopRPC};
+module.exports = { startRPC, stopRPC ,destroyRPC};

@@ -5,6 +5,7 @@ const fs = require("fs");
 const { logger } = require("../../server/logger");
 const { devMode } = require("../../config");
 const { featuresPath } = require("../../config");
+const { startRPC, stopRPC } = require("../discordRPC");
 
 function registerFeatureAPIHandlers(){
 
@@ -63,6 +64,16 @@ function registerFeatureAPIHandlers(){
 
       if (configFeatures[key] === value) {
         return true;
+      }
+
+      if(key === "discordRPC") {
+        if (value === true){
+          logger.info("Discord RPC enabled by UI");
+          startRPC();
+        } else {
+          logger.info("Discord RPC stopped by UI");
+          stopRPC();
+        }
       }
 
       /**

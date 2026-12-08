@@ -20,10 +20,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api/assets", express.static(swaggerUiPath));
-app.get("/api/openapi.yaml", (req, res) => {
+app.get("/api/openapi.yaml", rateLimit, (req, res) => {
   res.sendFile(path.join(__dirname, "../openapi.yaml"));
 });
-app.get("/api", (req, res) => {
+app.get("/api", rateLimit, (req, res) => {
   res.type("html").send(`<!doctype html>
 <html lang="en">
   <head>

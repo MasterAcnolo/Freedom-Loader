@@ -74,11 +74,7 @@ async function run() {
       'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
       ffmpegArchive
     );
-    execFileSync('powershell', [
-      '-NoProfile',
-      '-Command',
-      `Expand-Archive -Path '${ffmpegArchive}' -DestinationPath '${tmpDir}' -Force`
-    ]);
+    execFileSync('tar', ['-xf', ffmpegArchive, '-C', tmpDir]);
     fs.copyFileSync(findFile(tmpDir, 'ffmpeg.exe'), path.join(outDir, 'ffmpeg.exe'));
     fs.copyFileSync(findFile(tmpDir, 'ffprobe.exe'), path.join(outDir, 'ffprobe.exe'));
 
@@ -87,11 +83,7 @@ async function run() {
       'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip',
       denoArchive
     );
-    execFileSync('powershell', [
-      '-NoProfile',
-      '-Command',
-      `Expand-Archive -Path '${denoArchive}' -DestinationPath '${tmpDir}' -Force`
-    ]);
+    execFileSync('tar', ['-xf', denoArchive, '-C', tmpDir]);
     fs.copyFileSync(findFile(tmpDir, 'deno.exe'), path.join(outDir, 'deno.exe'));
   }
 

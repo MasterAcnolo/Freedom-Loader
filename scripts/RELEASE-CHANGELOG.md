@@ -9,7 +9,7 @@ Apologies don't mean a thing if you don't ever fix it, but guys today i fixed so
 - **Download Path in Config**: The download path is no longer stored in the renderer. It is now persisted in `config.json`, consistent with the rest of the user configuration. (Thanks [@AureCX](https://github.com/AureCX) [#65](https://github.com/MasterAcnolo/Freedom-Loader/issues/65))
 - **Nerd Mode**: An extended information display mode is now available when fetching video or playlist metadata.
 - **Debug Mode**: A debug mode can be enabled by entering the Konami Code on the UI. Includes a small easter egg during downloads (Shoutout to Physic).
-- **Headless Auto-Start [Experimental]**: Freedom Loader headless mode can now be registered as a background task at system startup. This feature is experimental - please report any issues you encounter.
+- **Headless Auto-Start (Windows) [Experimental]**: Freedom Loader headless mode can now be registered as a background task at system startup. This feature is experimental - please report any issues you encounter.
 - **Discord RPC Toggle**: Discord Rich Presence can now be enabled or disabled from the settings.
 
 #### Improvements
@@ -42,7 +42,9 @@ Apologies don't mean a thing if you don't ever fix it, but guys today i fixed so
 - **Windows PATH**: Freedom Loader is now added to PATH on Windows.
 - **Update Preview**: Added a mock update feature for development preview purposes.
 - **Logs**: Added small additional logs for debugging purposes.
+- **Dev**: Binaries no longer need to be downloaded manually. Run `scripts/fetch-binaries.js` with your OS (`win` or `linux`) and they will be fetched for you.
+- **Dependencies**: Upgraded to `electron@45`.
 
-Thanks to @AureCX for his first contribution on the project, and to have helped me finding somes major issues right here !
+Thanks to @AureCX for his contribution on the project, and to have helped me finding somes major issues right here !
 
 *I guess, it's time to sleep now*

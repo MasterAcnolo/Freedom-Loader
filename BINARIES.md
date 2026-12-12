@@ -1,9 +1,7 @@
 # External binaries
 
-This project depends on four external tools that are **not bundled in the repository**.  
-You must download them manually and place each binary in the correct folder before building or running the app locally.
-
----
+This project depends on four external tools that are **not bundled in the repository**.
+They must be present in the correct folder before building or running the app locally. You can fetch them automatically with a script, or install them manually.
 
 ## Required tools
 
@@ -14,12 +12,10 @@ You must download them manually and place each binary in the correct folder befo
 | ffprobe | Media file analysis and metadata extraction |
 | deno    | JavaScript / TypeScript runtime             |
 
----
-
 ## Folder structure
 
-Place the binaries exactly as shown below.  
-Do not rename them — the application resolves them by these exact names.
+The binaries must be placed exactly as shown below.
+Do not rename them, the application resolves them by these exact names.
 
 ```
 resources/
@@ -36,11 +32,23 @@ resources/
         └── deno.exe
 ```
 
----
+## Automated installation
 
-## Download links
+Run the script with your platform (`win` or `linux`). The binaries are downloaded and placed in the right folder automatically.
 
-### yt-dlp
+```bash
+node scripts/fetch-binaries.js linux
+```
+
+```bash
+node scripts/fetch-binaries.js win
+```
+
+## Manual installation
+
+### Download links
+
+#### yt-dlp
 
 | Platform | URL                                                                  |
 |----------|----------------------------------------------------------------------|
@@ -49,37 +57,29 @@ resources/
 
 Rename the downloaded file to `yt-dlp` (or `yt-dlp.exe` on Windows).
 
----
+#### ffmpeg and ffprobe
 
-### ffmpeg and ffprobe
-
-**Windows and Linux** — both binaries are included in the same archive.
+Both binaries are included in the same archive.
 
 | Platform    | URL                                                                                                       |
 |-------------|-----------------------------------------------------------------------------------------------------------|
 | Windows x64 | https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip         |
 | Linux x64   | https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz    |
-| Linux arm64 | https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linuxarm64-gpl.tar.xz |
 
 Extract the archive and copy `ffmpeg` and `ffprobe` from the `bin/` subfolder.
 
----
-
-### deno
+#### deno
 
 | Platform    | URL                                                                                          |
 |-------------|----------------------------------------------------------------------------------------------|
 | Windows x64 | https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip    |
 | Linux x64   | https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip  |
-| Linux arm64 | https://github.com/denoland/deno/releases/latest/download/deno-aarch64-unknown-linux-gnu.zip |
 
 Each archive contains a single binary. Rename it to `deno` (or `deno.exe` on Windows).
 
----
+### Permissions (Linux)
 
-## Permissions (Linux )
-
-After placing the binaries, make them executable:
+After placing the binaries manually, make them executable:
 
 ```bash
 chmod +x resources/binaries/linux/yt-dlp
@@ -88,10 +88,8 @@ chmod +x resources/binaries/linux/ffprobe
 chmod +x resources/binaries/linux/deno
 ```
 
----
-
 ## Notes
 
 - These binaries are excluded from version control via `.gitignore`.
-- Always use the latest stable release of each tool.
-- **Yt-dlp** binaries don't need to be updated manually. At every startup of the application, the binary tries to update itself
+- Use recent releases of each tool.
+- yt-dlp does not need to be updated manually. At every startup, the application tries to update it, unless automatic yt-dlp updates have been disabled in the settings.

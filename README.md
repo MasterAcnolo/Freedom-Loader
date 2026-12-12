@@ -10,16 +10,16 @@
 [![Release](https://img.shields.io/github/v/release/MasterAcnolo/Freedom-Loader?style=for-the-badge&color=blue)](https://github.com/MasterAcnolo/Freedom-Loader/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-red.svg?style=for-the-badge)](https://www.gnu.org/licenses/gpl-3.0)
 [![Website](https://img.shields.io/badge/Website-Visit-404040?style=for-the-badge)](https://freedomloader.acnolo.fr/)
-[![Docs](https://img.shields.io/badge/Docs-Visit-040504?style=for-the-badge)](https://freedomloader.acnolo.fr/)
+[![Docs](https://img.shields.io/badge/Docs-Visit-040504?style=for-the-badge)](https://docs.freedomloader.acnolo.fr/)
 
-[![Workshop](https://img.shields.io/badge/Worshop-Visit-0E05A1?style=for-the-badge)](https://workshop.freedomloader.acnolo.fr//)
+[![Workshop](https://img.shields.io/badge/Workshop-Visit-0E05A1?style=for-the-badge)](https://workshop.freedomloader.acnolo.fr)
 <a href="https://www.firefox.com/fr/?utm_campaign=SET_DEFAULT_BROWSER"><img src="https://img.shields.io/badge/Require Firefox-E66000?style=for-the-badge&logo=Firefox-Browser&logoColor=white"></a>
 
 </div>
 
 ## Overview
 
-Freedom Loader is a desktop application built with Electron that provides a straightforward way to download video and audio content with full metadata support. The application focuses on reliability, transparency, and user privacy-no ads, no tracking, no questionable third-party services.
+Freedom Loader is a desktop application built with Electron that provides a straightforward way to download video and audio content with full metadata support. The application focuses on reliability, transparency, and user privacy, with no ads, no tracking, and no questionable third-party services.
 
 The primary goal is to make media downloading accessible to users who want offline access to their favorite content, particularly in situations where internet connectivity is unreliable or unavailable.
 
@@ -36,11 +36,11 @@ The primary goal is to make media downloading accessible to users who want offli
 - [Usage](#usage)
 - [Preview](#preview)
 - [Configuration](#configuration)
-- [Theme Workshop](#Theme-Workshop)
+- [Theme Workshop](#theme-workshop)
 - [Technology Stack](#technology-stack)
 - [Development](#development)
 - [Contributing](#contributing)
-- [Submitting a community theme](#Submitting-a-community-theme)
+- [Submitting a community theme](#submitting-a-community-theme)
 - [License](#license)
 
 ## Features
@@ -52,9 +52,10 @@ The primary goal is to make media downloading accessible to users who want offli
 - **Quality selection** - Choose from best, medium, lowest quality or specific resolutions (1080p, 720p, 480p)
 - **Playlist support** - Download entire playlists with optional auto-download mode
 - **Metadata embedding** - Automatic retrieval and embedding of title, artist, duration, and thumbnail
-- **Video codec options** - Support for H.264, H.265, AV1, VP9, VP9.2, and Theora codecs
+- **Video codec options** - Support for AV1, VP9, VP9.2, H.265, H.264, VP8, H.263, and Theora codecs
 - **Custom output directory** - User-configurable download location with path validation
 - **Cookie integration** - Firefox cookie support for accessing age-restricted and member-only content
+- **Headless auto-start (experimental, Windows)** - Optionally launch the headless service in the background at login, chosen during installation
 
 ### User Interface
 
@@ -83,7 +84,7 @@ The primary goal is to make media downloading accessible to users who want offli
 - **Stop download** - ability to cancel in-progress downloads
 - **Playlist folders** - dedicated folder creation per playlist
 - **Keep Playlist Order** - Add an Index before the title, could be useful for an album for example.
-- **System Tray** - Could minimize the application in the system Tray, allow it to run in the background.
+- **System Tray** - Optionally minimize the application to the system tray to keep it running in the background
 
 ## Installation
 
@@ -146,9 +147,6 @@ chmod +x Freedom-Loader-1.x.y.AppImage
 Once installed via any method, launch Freedom Loader from your application menu, or from a terminal with:
 ```bash
 freedom-loader
-# or headless version
-freedom-loader-headless
-
 ```
 
 ### File Locations
@@ -203,9 +201,20 @@ npm run start:headless
 
 The service stays active until `Ctrl+C` (or a `SIGTERM`) and keeps the existing API/SSE contract on `127.0.0.1:8787`. Check that it is ready with `curl http://127.0.0.1:8787/health`. Headless mode does not show desktop notifications, start Discord Rich Presence, or initialize UI-only features. The required yt-dlp, FFmpeg and Deno binaries must be available in the platform's `resources/binaries` folder when running from source.
 
-Installed Windows and Linux packages include a Node runtime and launcher in the installed application's `resources/headless` folder. Open that folder from a terminal and run `start-headless.cmd` on Windows or `./start-headless` on Linux. This starts the API without opening Electron; keep the terminal open while using it. There is no separate desktop shortcut for headless mode.
+Installed Windows and Linux packages include a Node runtime and launcher in the installed application's `resources/headless` folder. On Windows, the installer also adds a `freedom-loader-headless` command to your `PATH` (open a new terminal after installing). On Linux, open the `resources/headless` folder from a terminal and run `./start-headless`. This starts the API without opening Electron; keep the terminal open while using it.
 
 Once it is running, check `http://127.0.0.1:8787/health` or open `http://127.0.0.1:8787/api` for the interactive Swagger UI. Use the same HTTP endpoints and SSE events described in the [API guide](https://docs.freedomloader.acnolo.fr/api). The launcher uses the same user configuration and data locations as the desktop app. Run only one mode at a time on a given port.
+
+#### Auto-start (experimental, Windows)
+
+> [!WARNING]
+> This feature is experimental. Please report any issue you encounter on [GitHub Issues](https://github.com/MasterAcnolo/Freedom-Loader/issues).
+
+During installation, the Windows installer asks whether Freedom Loader Headless should start automatically on login. If you accept, the headless service starts silently in the background (no window) at every login and listens on `127.0.0.1:8787`. Silent installs do not enable it.
+
+To disable it, turn off the `FreedomLoaderHeadless` entry in Task Manager (Startup apps tab), or delete the `FreedomLoaderHeadless` value under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run`. Because the service runs without a window, end the `node.exe` process started from the installation's `resources\headless` folder to stop it for the current session. Uninstalling Freedom Loader removes the auto-start entry.
+
+Auto-start is not provided (yet) on Linux.
 
 #### Environment variables
 
@@ -214,8 +223,8 @@ The following variables can be used to configure headless mode. The packaged lau
 | Variable | Purpose | Default / behavior |
 |----------|---------|--------------------|
 | `FREEDOM_LOADER_PORT` | Override the HTTP API port | Desktop: `8788`; headless: `8787` |
-| `FREEDOM_LOADER_USER_DATA` | Override the directory for user configuration and settings | Windows: `%APPDATA%\Freedom Loader`; macOS: `~/Library/Application Support/Freedom Loader`; Linux: `$XDG_CONFIG_HOME/Freedom Loader` or `~/.config/Freedom Loader` |
-| `FREEDOM_LOADER_DATA` | Override the directory for logs and application data | Windows: `%LOCALAPPDATA%\FreedomLoader`; Linux/macOS: `$XDG_DATA_HOME/FreedomLoader` or `~/.local/share/FreedomLoader` |
+| `FREEDOM_LOADER_USER_DATA` | Override the directory for user configuration and settings | Windows: `%APPDATA%\Freedom Loader`; Linux: `$XDG_CONFIG_HOME/Freedom Loader` or `~/.config/Freedom Loader` |
+| `FREEDOM_LOADER_DATA` | Override the directory for logs and application data | Windows: `%LOCALAPPDATA%\FreedomLoader`; Linux: `$XDG_DATA_HOME/FreedomLoader` or `~/.local/share/FreedomLoader` |
 | `FREEDOM_LOADER_RESOURCES` | Override the packaged resources directory (including bundled binaries) | Inferred from the app/package |
 | `FREEDOM_LOADER_HEADLESS` | Select the Node-only runtime without loading Electron | Set automatically by `npm run start:headless` and packaged launchers |
 | `FREEDOM_LOADER_PACKAGED` | Tell the Node runtime it is running from an installed package | Set automatically by packaged launchers |
@@ -269,13 +278,7 @@ For the full explanation of how downloads are validated, passed to yt-dlp, track
 
 ### Advanced Configuration
 
-The application supports various configuration options:
-
-- Custom download directory selection
-- Discord Rich Presence activation
-- Theme customization
-- Log level
-- And somes to see in the list [Configuration Options](#configuration-options) available
+All options can be changed from the settings panel or in `config.json`. See [Configuration](#configuration) for the full list.
 
 ### Troubleshooting
 
@@ -325,7 +328,7 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
 ### Available Options
 ```json
 {
-  "systemTray": true,
+  "systemTray": false,
   "discordRPC": true,
   "autoCheckInfo": true,
   "nerdInfoDisplay": false,
@@ -335,7 +338,7 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
   "autoUpdateYtDlp": true,
   "autoDownloadPlaylist": true,
   "keepPlaylistOrder": false,
-  "createPlaylistFolders": true,
+  "createPlaylistFolders": false,
   "customCodec": "h264",
   "logSystem": true,
   "outputTitleCheck": true,
@@ -360,9 +363,9 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
 | `verboseLogs`                | boolean | `false`  | Enable detailed logging for debugging                      |
 | `autoUpdateYtDlp`            | boolean | `true`   | Automatically update yt-dlp when the app starts            |
 | `autoDownloadPlaylist`       | boolean | `true`   | Automatically download entire playlists                    |
-| `keepPlaylistOrder`          | boolean | `false`  | Add index before title, usefull for album                  |
+| `keepPlaylistOrder`          | boolean | `false`  | Add index before title, useful for album                  |
 | `createPlaylistFolders`      | boolean | `false`  | Automatically create a folder for a playlist               |
-| `customCodec`                | string  | `"h264"` | Video codec for encoding (supported: h264, h265, vp9, av1) |
+| `customCodec`                | string  | `"h264"` | Video codec for encoding (see [Supported Codecs](#supported-codecs)) |
 | `logSystem`                  | boolean | `true`   | Enable application logging                                 |
 | `outputTitleCheck`           | boolean | `true`   | Verify output file titles                                  |
 | `downloadSystem`             | boolean | `true`   | Enable download system                                     |
@@ -375,25 +378,17 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
 
 - `h264` - H.264/AVC (widely compatible, recommended default)
 - `h265` - H.265/HEVC (better compression, less compatible)
-- `av1` - AV1 (modern codec, excellent compression)
-- `av01` - AV1 variant
+- `av01` - AV1 (modern codec, excellent compression)
 - `vp9` - VP9 (open format, good quality)
 - `vp9.2` - VP9 Profile 2 (HDR support)
+- `vp8` - VP8 (legacy open codec)
+- `h263` - H.263 (legacy codec, limited compatibility)
 - `theora` - Theora (legacy open codec)
+
+An unsupported value falls back to `h264`.
 
 > [!NOTE]
 > Some configuration changes may require an application restart to take effect.
-
-### Architecture Overview
-
-Freedom Loader uses a client-server architecture within a single Electron application:
-
-- **Frontend**: HTML/CSS/JavaScript served via Electron's renderer process
-- **Backend**: Express.js server running locally for download management
-- **App modules**: Electron-specific logic (window, IPC, updates, RPC) isolated in `app/`
-- **IPC Bridge**: Secure communication via Electron's preload script
-- **Logging**: Winston-based structured logging with file rotation
-- **Updates**: Automatic checking and installation via electron-updater
 
 ## Theme Workshop
 
@@ -415,6 +410,7 @@ Freedom Loader includes a web-based theme creator available at [Freedom Loader W
 
 [![yt-dlp](https://img.shields.io/badge/yt--dlp-cf0000?style=for-the-badge&logo=youtube&logoColor=white)](https://github.com/yt-dlp/yt-dlp)
 [![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
+[![Deno](https://img.shields.io/badge/Deno-000000?style=for-the-badge&logo=deno&logoColor=white)](https://deno.com/)
 [![Electron](https://img.shields.io/badge/Electron-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
 
@@ -424,24 +420,40 @@ Freedom Loader includes a web-based theme creator available at [Freedom Loader W
 - **Express**: Web framework for local HTTP server
 - **yt-dlp**: Media download engine
 - **FFmpeg**: Media processing and conversion
+- **Deno**: JavaScript runtime used to solve YouTube challenges
 - **Winston**: Logging library
 - **discord-rpc**: Discord Rich Presence integration
 - **electron-updater**: Automatic application updates
 
+### Architecture Overview
+
+Freedom Loader uses a client-server architecture within a single Electron application:
+
+- **Frontend**: HTML/CSS/JavaScript served via Electron's renderer process
+- **Backend**: Express.js server running locally for download management
+- **App modules**: Electron-specific logic (window, IPC, updates, RPC) isolated in `app/`
+- **IPC Bridge**: Secure communication via Electron's preload script
+- **Logging**: Winston-based structured logging with file rotation
+- **Updates**: Automatic checking and installation via electron-updater
+- **Headless runtime**: The API and download engine can also run in a Node-only process, without Electron (see [Headless mode](#headless-mode))
+
+More details in the [Docs](https://docs.freedomloader.acnolo.fr/features/architecture).
+
 ## Development
 
-If you are interested by running a local non compiled version of Freedom Loader or just interested by contributing, see [DEVELOPMENT](./DEVELOPMENT.md)
+If you are interested in running a local non compiled version of Freedom Loader or just want to contribute, see [DEVELOPMENT](./DEVELOPMENT.md)
 
 ### Additional Dependencies
 
-This project relies on several external binaries.  
-Some of them are **not included** in the public repository and must be added manually.
+Freedom Loader relies on four external binaries (yt-dlp, FFmpeg, FFprobe and Deno) that are **not included** in the repository.
 
-You must download the required binaries and place them in the `resources` folder, using the exact filenames listed below.
+The quickest way to get them is the fetch script, run with your platform (`win` or `linux`):
 
-#### Required binaries
+```bash
+node scripts/fetch-binaries.js linux
+```
 
-See [BINARIES.md](./BINARIES.md) for how to setup the binaries.
+You can also download them manually. See [BINARIES.md](./BINARIES.md) for the expected folder structure and the download links.
 
 ### Development Guidelines
 
@@ -459,7 +471,7 @@ See [BINARIES.md](./BINARIES.md) for how to setup the binaries.
 
 Contributions are welcome and appreciated. This project benefits from community involvement.
 
-## Submitting a community theme
+### Submitting a community theme
 
 Want your theme featured in the Workshop? Please **do not open an issue on this repository** for theme submissions.  
 Head over to the [Freedom Loader Workshop repository](https://github.com/MasterAcnolo/Freedom-Loader-Workshop) and open an issue there with your theme files, preview screenshots, and description.
@@ -522,8 +534,8 @@ You are free to use, modify, and redistribute this software under the terms of t
 - [Deno](https://deno.com/) for helping me to bypass challenges
 - [Electron](https://www.electronjs.org/) for the desktop application framework
 - The open-source community for continuous support and contributions
-- [@SpicyFire21](https://github.com/SpicyFire21) to be the spiciest one
-- [@AureCX](https://github.com/AureCX) for being the Official Windows Tester!
+- [@SpicyFire21](https://github.com/SpicyFire21) for being the spiciest one
+- [@AureCX](https://github.com/AureCX) for being the Official Windows Tester and contributor!
 - Zakaria for the website icon 
 - All users who test, report issues, and help improve the application
 

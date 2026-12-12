@@ -295,11 +295,11 @@ If you encounter issues:
   <table>
     <tr>
       <td width="50%" align="center">
-        <img src="https://github.com/user-attachments/assets/d4de9079-7c82-44d3-ba22-8246bb467db3" alt="Download Preview" width="75%" />
+        <img src="https://github.com/user-attachments/assets/00bc716c-cdc3-43b0-a57b-f72198afb331" alt="Download Preview" width="75%" />
         <p><em>Real-time download progress with network speed indicator</em></p>
       </td>
       <td width="50%" align="center">
-        <img src="https://github.com/user-attachments/assets/d59aff95-6754-486a-b880-d70730146dc3" alt="Settings Panel" width="40%" />
+        <img src="https://github.com/user-attachments/assets/8e265735-9b54-4f6d-ba59-d9f381fa68a0" alt="Settings Panel" width="40%" />
         <p><em>Settings panel with theme and feature customization</em></p>
       </td>
     </tr>

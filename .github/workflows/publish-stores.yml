@@ -57,8 +57,9 @@ jobs:
       - name: Install copr-cli
         run: |
           sudo apt-get update
-          sudo apt-get install -y copr-cli
-
+          sudo apt-get install -y python3-pip libkrb5-dev
+          pip3 install --break-system-packages copr-cli
+          
       - name: Configure COPR & trigger build
         env:
           COPR_CONFIG: ${{ secrets.COPR_CONFIG }}

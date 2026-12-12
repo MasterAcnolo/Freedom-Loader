@@ -27,7 +27,6 @@
     "build:rpm": "npm run clean:dist && npm run build:linux && bash scripts/create-copr-package.sh",
     "build:all": "npm run build:linux && npm run build:win",
     "clean:dist": "rm -rf dist/ && rm -rf srpm-out/",
-    
     "test:metainfo": "appstreamcli validate package/com.masteracnolo.freedomloader.metainfo.xml",
     "test:desktop": "desktop-file-validate package/com.masteracnolo.freedomloader.desktop",
     "lint": "eslint . --format pretty",
@@ -52,7 +51,7 @@
     "@eslint/js": "^10.0.1",
     "@jest/globals": "^30.4.1",
     "@playwright/test": "^1.62.1",
-    "electron": "45.0.0-beta.6",
+    "electron": "45.7.0",
     "electron-builder": "^26.15.3",
     "eslint": "^10.10.0",
     "eslint-formatter-pretty": "^7.1.0",

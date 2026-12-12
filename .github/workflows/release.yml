@@ -1,0 +1,155 @@
+name: Build & Draft Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prev_tag: ${{ steps.meta.outputs.prev_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate version & compute tags
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ "$VERSION" == *"-preview"* ]]; then
+            echo "Error: Current version ($VERSION) is a preview version."
+            exit 1
+          fi
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "previous")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prev_tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Upload changelog artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-changelog
+          path: scripts/RELEASE-CHANGELOG.md
+          if-no-files-found: ignore
+
+  build-linux:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install system build tools (rpm / fpm)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm unzip
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Fetch Linux binaries
+        run: node scripts/fetch-binaries.js linux
+
+      - name: Build Linux packages (AppImage, deb, snap)
+        run: npm run build:linux
+
+      - name: Build RPM and SRPM
+        run: bash scripts/create-copr-package.sh
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-dist
+          path: |
+            dist/freedom-loader-${{ needs.prepare.outputs.version }}.x86_64.rpm
+            dist/freedom-loader_${{ needs.prepare.outputs.version }}_amd64.deb
+            dist/Freedom-Loader-${{ needs.prepare.outputs.version }}.AppImage
+            dist/freedom-loader_${{ needs.prepare.outputs.version }}_amd64.snap
+            dist/latest-linux.yml
+            srpm-out/*.src.rpm
+
+  build-windows:
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Fetch Windows binaries
+        run: node scripts/fetch-binaries.js win
+
+      - name: Build Windows installer
+        run: npm run build:win
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: |
+            dist/Freedom-Loader-Setup-${{ needs.prepare.outputs.version }}.exe
+            dist/Freedom-Loader-Setup-${{ needs.prepare.outputs.version }}.exe.blockmap
+            dist/latest.yml
+
+  draft-release:
+    needs: [prepare, build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PREV_TAG: ${{ needs.prepare.outputs.prev_tag }}
+        run: |
+          CHANGELOG=""
+          if [ -f "artifacts/release-changelog/RELEASE-CHANGELOG.md" ]; then
+            CHANGELOG=$(cat "artifacts/release-changelog/RELEASE-CHANGELOG.md")
+          fi
+
+          cat <<EOF > release-notes.md
+          # Freedom Loader - ${VERSION}
+
+          ## Changelog
+
+          ${CHANGELOG}
+
+          ## Found a bug or issue?
+          Please report it in the [GitHub Issues](https://github.com/MasterAcnolo/Freedom-Loader/issues) section.
+
+          **Full Changelog**: https://github.com/MasterAcnolo/Freedom-Loader/compare/${PREV_TAG}...${VERSION}
+          EOF
+
+          gh release create "${VERSION}" \
+            --repo "${{ github.repository }}" \
+            --title "${VERSION}" \
+            --notes-file release-notes.md \
+            --draft \
+            artifacts/windows-dist/* \
+            artifacts/linux-dist/*.rpm \
+            artifacts/linux-dist/*.deb \
+            artifacts/linux-dist/*.AppImage \
+            artifacts/linux-dist/*.snap \
+            artifacts/linux-dist/*.yml

@@ -96,7 +96,7 @@ if [ "$PUBLISH_COPR" = true ]; then
     if [ "$DRY_RUN" = false ]; then
         RUN_ID=$(gh run list --workflow=release.yml --status=success --limit=1 --json databaseId --jq '.[0].databaseId')
         [ -n "$RUN_ID" ] || { echo "No successful 'release.yml' workflow run found."; exit 1; }
-        gh run download "$RUN_ID" --name linux-dist --dir "$WORK_DIR"
+        gh run download "$RUN_ID" --name linux-srpm --dir "$WORK_DIR"
         echo "SRPM artifact downloaded from run #$RUN_ID"
     else
         echo "  [DRY RUN] gh run download linux-dist (COPR skipped)"

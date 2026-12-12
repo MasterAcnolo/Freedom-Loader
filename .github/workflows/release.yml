@@ -78,7 +78,12 @@ jobs:
             dist/Freedom-Loader-${{ needs.prepare.outputs.version }}.AppImage
             dist/freedom-loader_${{ needs.prepare.outputs.version }}_amd64.snap
             dist/latest-linux.yml
-            srpm-out/*.src.rpm
+
+      - name: Upload SRPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-srpm
+          path: srpm-out/*.src.rpm
 
   build-windows:
     needs: prepare
@@ -148,8 +153,4 @@ jobs:
             --notes-file release-notes.md \
             --draft \
             artifacts/windows-dist/* \
-            artifacts/linux-dist/*.rpm \
-            artifacts/linux-dist/*.deb \
-            artifacts/linux-dist/*.AppImage \
-            artifacts/linux-dist/*.snap \
-            artifacts/linux-dist/*.yml
+            artifacts/linux-dist/*

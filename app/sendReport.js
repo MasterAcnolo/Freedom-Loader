@@ -89,6 +89,9 @@ async function sendReport(params) {
 
         const response = await fetch(REPORT_URL, {
             method: "POST",
+            headers: {
+               "Freedom-Loader-Key" :"9f4c8e2b7a1d5063c8e4f9a2b6d1073e5c8a4f2b9d6e1073a4c8f2e6b9d1057c"
+            },
             body: formData
         });
 

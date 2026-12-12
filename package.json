@@ -27,11 +27,7 @@
     "build:rpm": "npm run clean:dist && npm run build:linux && bash scripts/create-copr-package.sh",
     "build:all": "npm run build:linux && npm run build:win",
     "clean:dist": "rm -rf dist/ && rm -rf srpm-out/",
-    "release": "bash scripts/release.sh",
-    "release:publish": "bash scripts/release.sh --publish",
-    "release:dry-run": "bash scripts/release.sh --dry-run",
-    "test": "jest",
-    "test:unit": "jest test/unit",
+    
     "test:metainfo": "appstreamcli validate package/com.masteracnolo.freedomloader.metainfo.xml",
     "test:desktop": "desktop-file-validate package/com.masteracnolo.freedomloader.desktop",
     "lint": "eslint . --format pretty",

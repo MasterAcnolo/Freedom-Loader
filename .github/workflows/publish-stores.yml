@@ -1,0 +1,69 @@
+name: Publish to Package Stores
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  publish-snap:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Download .snap from GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir -p artifacts
+          gh release download "$TAG" \
+            --repo "${{ github.repository }}" \
+            --pattern "*.snap" \
+            --dir artifacts
+
+      - name: Install Snapcraft
+        run: sudo snap install snapcraft --classic
+
+      - name: Upload to Snap Store
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          snapcraft upload artifacts/*.snap --release=stable
+
+  publish-copr:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Download SRPM from latest successful build run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p artifacts
+          RUN_ID=$(gh run list \
+            --repo "${{ github.repository }}" \
+            --workflow=release.yml \
+            --status=success \
+            --limit=1 \
+            --json databaseId \
+            --jq '.[0].databaseId')
+          gh run download "$RUN_ID" \
+            --repo "${{ github.repository }}" \
+            --name linux-srpm \
+            --dir artifacts
+
+      - name: Install copr-cli
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y copr-cli
+
+      - name: Configure COPR & trigger build
+        env:
+          COPR_CONFIG: ${{ secrets.COPR_CONFIG }}
+        run: |
+          mkdir -p ~/.config
+          printf "%s\n" "$COPR_CONFIG" > ~/.config/copr
+          chmod 600 ~/.config/copr
+          copr-cli build freedom-loader artifacts/*.src.rpm

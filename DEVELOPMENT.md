@@ -339,7 +339,7 @@ npm run start:debug
 
 Check the debug output for errors. Most common:
 - Missing binaries in `resources/binaries/`
-- Port 8787 already in use
+- The selected server port is already in use (desktop default: 8788; headless default: 8787)
 - A dead instance is still running — open Task Manager and kill the "Freedom Loader" process
 
 ### (Linux) Binaries in the right place but app still won't launch

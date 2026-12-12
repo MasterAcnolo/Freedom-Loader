@@ -3,11 +3,11 @@
  * Handles BrowserWindow lifecycle and application UI shell.
  */
 
-const { BrowserWindow, app } = require("electron");
+const {BrowserWindow, app, shell} = require("electron");
 const path = require("path");
 const { logger } = require("../server/logger");
-const { configFeatures } = require("../config");
 const config = require("../config");
+const {uiAccessToken} = require("../server/server");
 
 /**
  * Singleton reference to the main Electron BrowserWindow instance.
@@ -74,7 +74,7 @@ async function createMainWindow() {
    * In production, this could be replaced with a file:// build.
    */
   try {
-    await mainWindow.loadURL(`http://localhost:${config.applicationPort}`);
+    await mainWindow.loadURL(`http://localhost:${config.applicationPort}/?uiToken=${uiAccessToken}`);
     logger.info("Window loaded");
   } catch (err) {
     logger.error("Window loading error:", err);
@@ -95,6 +95,25 @@ async function createMainWindow() {
       return false;
     }
   });
+
+  /**
+   * Intercepts attempts to open new windows (e.g., via window.open or target="_blank").
+   * Opens external links in the user's default browser instead of a new Electron window.
+   * Prevents potential security risks and maintains a single-window application flow.
+   */
+  mainWindow.webContents.setWindowOpenHandler(({url}) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        shell.openExternal(parsed.toString());
+      }
+    } catch {
+      // ignore invalid URLs
+    }
+
+    return {action: "deny"};
+  });
+
 
   /**
    * Cleans up window reference when the main window is closed.

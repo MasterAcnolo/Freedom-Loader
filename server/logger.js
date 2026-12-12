@@ -2,13 +2,11 @@ const { createLogger, format, transports } = require("winston");
 const DailyRotateFile = require("winston-daily-rotate-file");
 const fs = require("fs");
 const path = require("path");
-const os = require("os");
 const config = require("../config");
-const {isWindows} = require("./helpers/path.helpers");
+const {getDataPath} = require("./runtime");
 const { logSystemInfo } = require("./sysinfo");
 
-// Logs folder in Windows
-const logDir = isWindows ? path.join(os.homedir(), "AppData", "Local", "FreedomLoader", "logs") : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"),  "FreedomLoader", "logs");
+const logDir = path.join(getDataPath(), "logs");
 
 // Create "Logs" folder if needed
 try {
@@ -74,8 +72,8 @@ const logger = createLogger({
  */
 function logSessionStart(logDir, downloadPath) {
   logger.info(`--- Starting session: ${new Date().toLocaleString('sv-SE')} ---`);
-  logger.info("============================================================")
-  logger.info(`Application Version: ${config.version}`)
+  logger.info("============================================================");
+  logger.info(`Application Version: ${config.version}`);
   if (typeof logSystemInfo === 'function') logSystemInfo(logger, logDir, downloadPath);
 }
 

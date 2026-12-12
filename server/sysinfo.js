@@ -1,7 +1,7 @@
 const os = require("os");
 const fs = require("fs");
 const { execSync } = require("child_process");
-const { app } = require("electron");
+const {electronApp, getResourcesPath, isPackaged} = require("./runtime");
 
 /**
  * Reads /etc/os-release to get the Linux distribution name
@@ -24,7 +24,7 @@ function getLinuxDistro() {
  */
 function getPackageType() {
     try {
-        const pkgTypePath = require("path").join(process.resourcesPath, "package-type");
+        const pkgTypePath = require("path").join(getResourcesPath(), "package-type");
         if (fs.existsSync(pkgTypePath)) {
             return fs.readFileSync(pkgTypePath, "utf-8").trim();
         }
@@ -89,15 +89,16 @@ function getSystemInfo(logDir, downloadPath) {
         "Architecture":    os.arch(),
         "CPU":             cpus.length ? `${cpus[0].model.trim()} (${cpus.length} cores)` : "Unknown",
         "Memory":          `${freeMem} GB free / ${totalMem} GB total`,
-        "Locale":          app.getLocale(),
-        "Electron":        process.versions.electron,
+        "Locale":          electronApp?.getLocale?.() || Intl.DateTimeFormat().resolvedOptions().locale,
         "Node":            process.versions.node,
-        "Packaged":        String(app.isPackaged),
-        "Package type":    app.isPackaged ? getPackageType() : "dev",
+        "Packaged":        String(isPackaged),
+        "Package type":    isPackaged ? getPackageType() : "dev",
         "Firefox present": detectFirefox() ? "Yes" : "No — cookie features unavailable",
         "Log directory":   logDir,
         "Download path":   downloadPath,
     };
+
+    if (process.versions.electron) info.Electron = process.versions.electron;
 
     // Linux-specific extras
     if (platform === "linux") {

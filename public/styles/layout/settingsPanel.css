@@ -23,7 +23,7 @@
 }
 
 .settings-button:hover {
-    transform: scale(1.1);
+    transform: scale(1.05);
     cursor: pointer;
     box-shadow: 0 10px 24px rgba(0,0,0,0.35);
 }
@@ -144,6 +144,36 @@
     font-style: italic;
 }
 
+.mock-update-button {
+    flex-shrink: 0;
+    align-self: center;
+    margin-left: auto;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--form-button-bg-color) 70%, transparent);
+    border-radius: 8px;
+    background: var(--form-button-bg-color);
+    color: var(--form-button-text-color);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.mock-update-button:hover {
+    background: var(--form-button-bg-hover-color);
+    border-color: var(--form-button-bg-hover-color);
+}
+
+.mock-update-button:active {
+    transform: translateY(1px);
+}
+
+.mock-update-button:focus-visible {
+    outline: 2px solid var(--form-button-bg-color);
+    outline-offset: 2px;
+}
+
 #theme .settings-title{
     display: flex;
 }
@@ -234,7 +264,7 @@ details summary {
     right: 20px;
     background: none;
     border: none;
-    color: white;
+    color: var(--settings-close-btn-color);
     font-size: 24px;
     cursor: pointer;
     opacity: 0.6;

@@ -42,37 +42,30 @@ window.addEventListener("DOMContentLoaded", async () => {
     savePathElem.textContent = path;
     savePathElem.title = path; 
     hidden.value = path;
-    localStorage.setItem("customDownloadPath", path); // UX only
+    window.featureAPI.setFeature("downloadPath", path); // Persist in config.json
   }
 
   /**
    * Loads the initial download path on application startup.
-   *
-   * Priority order:
-   * 1. cached localStorage value (UX only, not trusted)
-   * 2. backend validated version of cached path
-   * 3. backend default fallback path if validation fails
    */
   async function loadInitialPath() {
-    // On affiche ce que le user a vu la dernière fois (UX)
-    const cached = localStorage.getItem("customDownloadPath");
+    const features = await window.featureAPI.getFeatures();
+    const cached = features.downloadPath;
+
     if (cached) {
-      savePathElem.textContent = cached;
+      try {
+        const validatedPath = await window.downloadAPI.getValidatedDownloadPath(cached);
+        await applyPathFromBack(validatedPath);
+        return;
+      } catch (err) {
+        // If the cached path is invalid, fallback to default
+      }
     }
 
-    // MAIS la source de vérité reste le back
-    try {
-      const validatedPath = await window.electronAPI.getValidatedDownloadPath(
-        cached
-      );
-      await applyPathFromBack(validatedPath);
-    } catch {
-      // fallback sûr
-      const defaultPath =
-        await window.electronAPI.getDefaultDownloadPath();
-      await applyPathFromBack(defaultPath);
-    }
+    const defaultPath = await window.downloadAPI.getDefaultDownloadPath();
+    await applyPathFromBack(defaultPath);
   }
+
 
   await loadInitialPath();
 
@@ -85,7 +78,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("changePath").addEventListener("click", async () => {
       try {
         // selectDownloadFolder already returns a validated path
-        const validatedPath = await window.electronAPI.selectDownloadFolder();
+        const validatedPath = await window.downloadAPI.selectDownloadFolder();
 
         if (!validatedPath) return; // cancelled
 

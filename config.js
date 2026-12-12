@@ -1,13 +1,7 @@
 const packageJson = require("./package.json");
-const { app } = require("electron");
 const fs = require("fs");
 const path = require("path");
-
-/**
- * Indicates whether the application is running in development mode.
- * Determined by Electron's packaging state.
- */
-const devMode = !app.isPackaged || process.env.NODE_ENV === "test";
+const {devMode, getResourcesPath, getUserDataPath, isHeadlessRuntime} = require("./server/runtime");
 
 /**
  * Resolves the configuration file path depending on runtime environment.
@@ -38,14 +32,11 @@ function resolveConfigPath() {
     return devConfigPath;
   }
 
-  const userConfigPath = path.join(app.getPath("userData"), "config.json");
+  const userConfigPath = path.join(getUserDataPath(), "config.json");
 
   if (!fs.existsSync(userConfigPath)) {
-    const defaultConfigPath = path.join(
-      process.resourcesPath,
-      "config",
-      "config.default.json"
-    );
+    const defaultConfigPath = getDefaultConfigPath();
+    fs.mkdirSync(path.dirname(userConfigPath), {recursive: true});
     fs.copyFileSync(defaultConfigPath, userConfigPath);
   }
 
@@ -58,14 +49,60 @@ function resolveConfigPath() {
 const featuresPath = resolveConfigPath();
 
 /**
+ * Resolves the bundled default configuration path.
+ *
+ * @returns {string} Absolute path to the default configuration file
+ */
+function getDefaultConfigPath() {
+  if (devMode) {
+    return path.join(__dirname, "config", "config.default.json");
+  }
+
+  const resourcesConfigPath = path.join(getResourcesPath(), "config", "config.default.json");
+  return fs.existsSync(resourcesConfigPath)
+    ? resourcesConfigPath
+    : path.join(__dirname, "config", "config.default.json");
+}
+
+/**
+ * Adds missing default feature flags without overwriting user settings.
+ *
+ * Unknown user-defined keys are intentionally preserved.
+ *
+ * @param {Object} defaults - Default feature flags
+ * @param {Object} current - User feature flags
+ * @returns {{features: Object, changed: boolean}} Merged features and migration state
+ */
+function mergeMissingFeatures(defaults, current) {
+  if (!defaults || typeof defaults !== "object" || Array.isArray(defaults)) {
+    throw new Error("Default configuration must be a JSON object");
+  }
+  if (!current || typeof current !== "object" || Array.isArray(current)) {
+    throw new Error("User configuration must be a JSON object");
+  }
+
+  const features = {...defaults, ...current};
+  const changed = Object.keys(defaults).some((key) => !Object.prototype.hasOwnProperty.call(current, key));
+
+  return {features, changed};
+}
+
+/**
  * Loads and parses the feature configuration file.
  *
  * @returns {Object} Parsed feature flags configuration
  * @throws {Error} If the configuration file is missing or invalid
  */
 function loadFeatures() {
-  const raw = fs.readFileSync(featuresPath, "utf-8");
-  return JSON.parse(raw);
+  const defaults = JSON.parse(fs.readFileSync(getDefaultConfigPath(), "utf-8"));
+  const current = JSON.parse(fs.readFileSync(featuresPath, "utf-8"));
+  const {features, changed} = mergeMissingFeatures(defaults, current);
+
+  if (changed) {
+    fs.writeFileSync(featuresPath, JSON.stringify(features, null, 2), "utf-8");
+  }
+
+  return features;
 }
 
 /**
@@ -77,9 +114,8 @@ function loadFeatures() {
  */
 function reloadFeatures() {
   try {
-    const raw = fs.readFileSync(featuresPath, "utf-8");
-    return JSON.parse(raw);
-  } catch (err) {
+    return loadFeatures();
+  } catch {
     // Fallback to cached snapshot if file read fails
     return configFeatures;
   }
@@ -102,7 +138,7 @@ module.exports = {
   /**
    * Backend Express / internal server port
    */
-  applicationPort: "8787",
+  applicationPort: process.env.FREEDOM_LOADER_PORT || (isHeadlessRuntime ? "8787" : "8788"),
 
   /**
    * Indicates whether the app is running in development mode
@@ -128,4 +164,9 @@ module.exports = {
    * Path to the active configuration file
    */
   featuresPath,
+
+  /**
+   * Merges missing default feature flags into user configuration without overwriting existing settings.
+   */
+  mergeMissingFeatures,
 };

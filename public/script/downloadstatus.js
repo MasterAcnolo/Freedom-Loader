@@ -3,6 +3,8 @@ const statusDiv = document.getElementById("downloadStatus");
 const button = form.querySelector("button[type=\"submit\"]");
 const stopBtn = document.getElementById("stopBtn");
 
+stopBtn?.addEventListener("click", stopDownload);
+
 /**
  * Indicates whether a download process is currently active.
  * Used to prevent duplicate submissions and to gate UI actions
@@ -20,14 +22,12 @@ let isDownloading = false;
  */
 let userStoppedDownload = false;
 
-
-
 /**
  * Handles download form submission.
  *
  * - Validates user input (URL)
  * - Disables UI during download
- * - Sends request to backend `/download`
+ * - Starts the download through the Electron IPC bridge
  * - Manages success / error states
  * - Restores UI state after completion
  */
@@ -47,32 +47,25 @@ form.addEventListener("submit", async (e) => {
   statusDiv.style.display = "none";
   isDownloading = true;
   userStoppedDownload = false;
+  window.debugDancingCat.start();
 
   // Show progress UI immediately with initial message
   showInitialProgress();
 
   const formData = new FormData(form);
   const params = new URLSearchParams(formData);
+  const body = Object.fromEntries(params.entries());
 
   try {
-    const res = await fetch("/download", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: params,
-    });
-
-    if (!res.ok) {
-      if (!userStoppedDownload) {
-        const errorText = await res.text();
-        window.showError(errorText);
-        resetProgressBar();
-      }
-      return;
-    }
+    await window.downloadAPI.startDownload(body);
 
     // Download successful - check if notifications are enabled
-    const features = await window.electronAPI.getFeatures();
-    if (features.notifySystem) {
+    try {
+      const features = await window.featureAPI.getFeatures();
+      if (features.notifySystem) {
+        window.showSuccess("Download completed!");
+      }
+    } catch {
       window.showSuccess("Download completed!");
     }
 
@@ -80,10 +73,15 @@ form.addEventListener("submit", async (e) => {
     if (!isDownloading && !userStoppedDownload) {
       statusDiv.style.display = "none";
     }
+    if (!userStoppedDownload) {
+      window.showError(err?.message || "Error while starting download");
+      resetProgressBar();
+    }
   } finally {
     isDownloading = false;
     button.disabled = false;
-    stopBtn.style.display = "none";
+    if (stopBtn) stopBtn.style.display = "none";
+    window.debugDancingCat.stop();
   }
 });
 
@@ -104,7 +102,7 @@ function showInitialProgress() {
   if (progressWrapper) progressWrapper.style.display = "block";
   if (progressBarText) {
     progressBarText.style.display = "block";
-    progressBarText.innerHTML = "0%";
+    progressBarText.textContent = "0%";
   }
   if (speedElement) {
     speedElement.style.display = "block";
@@ -133,11 +131,7 @@ async function stopDownload() {
   stopBtn.disabled = true;
 
   try {
-    await fetch("/download/cancel", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    });
-    
+    await window.downloadAPI.cancelDownload();
     window.showWarning("Download stopped");
   } catch (err) {
     console.error("Error stopping download:", err);
@@ -147,6 +141,7 @@ async function stopDownload() {
     stopBtn.disabled = false;
     stopBtn.style.display = "none";
     resetProgressBar();
+    window.debugDancingCat.stop();
   }
 }
 

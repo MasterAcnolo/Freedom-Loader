@@ -2,9 +2,11 @@
   "systemTray": false,
   "discordRPC": true,
   "autoCheckInfo": true,
+  "nerdInfoDisplay": false,
   "addThumbnail": true,
   "addMetadata": true,
   "verboseLogs": false,
+  "autoUpdateYtDlp": true,
   "autoDownloadPlaylist": true,
   "keepPlaylistOrder": false,
   "createPlaylistFolders": false,
@@ -14,6 +16,6 @@
   "downloadSystem": true,
   "notifySystem": true,
   "enableHardwareAcceleration": true,
-  "showChanglogsAfterUpdate": true,
-  "theme": "dark" 
+  "downloadPath": null,
+  "theme": "dark"
 }

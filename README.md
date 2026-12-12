@@ -10,7 +10,9 @@
 [![Release](https://img.shields.io/github/v/release/MasterAcnolo/Freedom-Loader?style=for-the-badge&color=blue)](https://github.com/MasterAcnolo/Freedom-Loader/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-red.svg?style=for-the-badge)](https://www.gnu.org/licenses/gpl-3.0)
 [![Website](https://img.shields.io/badge/Website-Visit-404040?style=for-the-badge)](https://freedomloader.acnolo.fr/)
-[![Workshop](https://img.shields.io/badge/Worshop-Visit-0E05A1?style=for-the-badge)](https://masteracnolo.github.io/Freedom-Loader-Workshop/)
+[![Docs](https://img.shields.io/badge/Docs-Visit-040504?style=for-the-badge)](https://freedomloader.acnolo.fr/)
+
+[![Workshop](https://img.shields.io/badge/Worshop-Visit-0E05A1?style=for-the-badge)](https://workshop.freedomloader.acnolo.fr//)
 <a href="https://www.firefox.com/fr/?utm_campaign=SET_DEFAULT_BROWSER"><img src="https://img.shields.io/badge/Require Firefox-E66000?style=for-the-badge&logo=Firefox-Browser&logoColor=white"></a>
 
 </div>
@@ -23,8 +25,9 @@ The primary goal is to make media downloading accessible to users who want offli
 
 ### See related repo:
 
-- **[Website](https://github.com/MasterAcnolo/Freedom-Loader-Site/)** - Official project website and documentation
+- **[Website](https://github.com/MasterAcnolo/Freedom-Loader-Site/)** - Official project website
 - **[Workshop](https://github.com/MasterAcnolo/Freedom-Loader-Workshop)** - Theme creation tool and theme browser
+- **[Docs](https://github.com/MasterAcnolo/Freedom-Loader-Docs)** - Documentation and user guides
 
 ## Table of Contents
 
@@ -36,7 +39,6 @@ The primary goal is to make media downloading accessible to users who want offli
 - [Theme Workshop](#Theme-Workshop)
 - [Technology Stack](#technology-stack)
 - [Development](#development)
-- [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [Submitting a community theme](#Submitting-a-community-theme)
 - [License](#license)
@@ -46,7 +48,7 @@ The primary goal is to make media downloading accessible to users who want offli
 ### Core Functionality
 
 - **Multi-format downloads** - MP4 video with full metadata or MP3 audio with embedded artwork
-- **Video information preview** - Fetch and display video metadata before downloading
+- **Video information preview** - Fetch and display video metadata before downloading, with optional **Nerd Info Display** for technical details such as format, codecs, bitrates, resolution, and FPS
 - **Quality selection** - Choose from best, medium, lowest quality or specific resolutions (1080p, 720p, 480p)
 - **Playlist support** - Download entire playlists with optional auto-download mode
 - **Metadata embedding** - Automatic retrieval and embedding of title, artist, duration, and thumbnail
@@ -74,6 +76,7 @@ The primary goal is to make media downloading accessible to users who want offli
 - **Single instance enforcement** - Prevents multiple app instances from running simultaneously
 - **Native dependency validation** - Startup checks for yt-dlp, FFmpeg, FFprobe, and Deno binaries
 - **Rate limiting** - Express-based request throttling to prevent server overload
+- **[Headless mode](#headless-mode)** - Run the local API and download engine without opening the desktop interface
 - **Graceful shutdown** - Proper cleanup of servers, logs, and RPC connections
 - **System notifications** - Windows notifications on download completion (clickable to open folder)
 - **Splash screen** - animated loading screen on startup
@@ -143,6 +146,9 @@ chmod +x Freedom-Loader-1.x.y.AppImage
 Once installed via any method, launch Freedom Loader from your application menu, or from a terminal with:
 ```bash
 freedom-loader
+# or headless version
+freedom-loader-headless
+
 ```
 
 ### File Locations
@@ -151,7 +157,6 @@ freedom-loader
 |---------------|---------------------------------------------------------|--------------------------------------|
 | **Downloads** | `C:\Users\[USERNAME]\Downloads\Freedom Loader`          | `~/Downloads/Freedom Loader`         |
 | **Logs**      | `C:\Users\[USERNAME]\AppData\Local\FreedomLoader\logs\` | `~/.local/share/FreedomLoader/logs/` |
-| **Cache**     | ``
 
 > [!NOTE]
 > The download folder can be changed anytime via the "Edit" button in the UI, on both platforms.
@@ -169,6 +174,98 @@ freedom-loader
 4. Click the download button
 5. Monitor progress in real-time
 6. Receive a notification when the download completes
+
+### Local HTTP API
+
+The desktop app's HTTP API listens on `127.0.0.1:8788` by default; headless mode uses `127.0.0.1:8787`. Both bind to the local computer and are not exposed to other devices on the network. The `/` page is the Electron UI and is not part of the public API.
+
+Open the interactive Swagger UI at [http://localhost:8788/api](http://localhost:8788/api) for the desktop app or [http://localhost:8787/api](http://localhost:8787/api) for headless mode. It loads the bundled OpenAPI spec from `/api/openapi.yaml` and works without an external Swagger service.
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `GET` | `/health` | Returns `{"status":"ok"}` when the server is available |
+| `GET`, `POST` | `/info` | Fetches normalized video or playlist metadata |
+| `POST` | `/download` | Starts a download and immediately returns a `downloadId` |
+| `POST` | `/download/cancel` | Cancels the current download |
+| `GET` | `/download/{downloadId}/events` | Per-download SSE stream with an initial snapshot and live events |
+| `GET` | `/download/progress` | SSE stream of progress values |
+| `GET` | `/download/speed` | SSE stream of transfer speed |
+| `GET` | `/download/stage` | SSE stream of the current stage |
+| `GET` | `/download/playlist-info` | SSE stream of playlist item progress |
+
+### Headless mode
+
+The API and download engine can run in a separate Node.js process without opening the Electron window or system tray. From the application repository, run:
+
+```bash
+npm run start:headless
+```
+
+The service stays active until `Ctrl+C` (or a `SIGTERM`) and keeps the existing API/SSE contract on `127.0.0.1:8787`. Check that it is ready with `curl http://127.0.0.1:8787/health`. Headless mode does not show desktop notifications, start Discord Rich Presence, or initialize UI-only features. The required yt-dlp, FFmpeg and Deno binaries must be available in the platform's `resources/binaries` folder when running from source.
+
+Installed Windows and Linux packages include a Node runtime and launcher in the installed application's `resources/headless` folder. Open that folder from a terminal and run `start-headless.cmd` on Windows or `./start-headless` on Linux. This starts the API without opening Electron; keep the terminal open while using it. There is no separate desktop shortcut for headless mode.
+
+Once it is running, check `http://127.0.0.1:8787/health` or open `http://127.0.0.1:8787/api` for the interactive Swagger UI. Use the same HTTP endpoints and SSE events described in the [API guide](https://docs.freedomloader.acnolo.fr/api). The launcher uses the same user configuration and data locations as the desktop app. Run only one mode at a time on a given port.
+
+#### Environment variables
+
+The following variables can be used to configure headless mode. The packaged launchers set the packaged-mode variables automatically.
+
+| Variable | Purpose | Default / behavior |
+|----------|---------|--------------------|
+| `FREEDOM_LOADER_PORT` | Override the HTTP API port | Desktop: `8788`; headless: `8787` |
+| `FREEDOM_LOADER_USER_DATA` | Override the directory for user configuration and settings | Windows: `%APPDATA%\Freedom Loader`; macOS: `~/Library/Application Support/Freedom Loader`; Linux: `$XDG_CONFIG_HOME/Freedom Loader` or `~/.config/Freedom Loader` |
+| `FREEDOM_LOADER_DATA` | Override the directory for logs and application data | Windows: `%LOCALAPPDATA%\FreedomLoader`; Linux/macOS: `$XDG_DATA_HOME/FreedomLoader` or `~/.local/share/FreedomLoader` |
+| `FREEDOM_LOADER_RESOURCES` | Override the packaged resources directory (including bundled binaries) | Inferred from the app/package |
+| `FREEDOM_LOADER_HEADLESS` | Select the Node-only runtime without loading Electron | Set automatically by `npm run start:headless` and packaged launchers |
+| `FREEDOM_LOADER_PACKAGED` | Tell the Node runtime it is running from an installed package | Set automatically by packaged launchers |
+
+#### Start and monitor a download
+
+```bash
+response=$(curl --silent --show-error --request POST 'http://127.0.0.1:8787/download' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "source": "MyIntegration",
+    "url": "https://www.youtube.com/watch?v=VIDEO_ID",
+    "audioOnly": false,
+    "quality": "best",
+    "codec": "h264",
+    "outputFolder": "/path/to/downloads"
+  }')
+
+echo "$response"
+events_url=$(printf '%s' "$response" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).eventsUrl')
+curl --no-buffer "http://127.0.0.1:8787${events_url}"
+```
+
+The start request responds immediately with HTTP `202 Accepted` and JSON containing `downloadId` and `eventsUrl`. Subscribe to that URL to receive an initial `snapshot` with the latest known values, followed by live `status`, `progress`, `speed`, `stage`, `playlist-info`, and terminal `completed` or `failed` events. This allows clients to subscribe after starting without missing early progress. A completed job's snapshot is retained in memory for up to 20 recent jobs.
+
+`source` and `url` are required. `quality` accepts `best`, `medium`, `worst`, `1080`, `720`, or `480`; an unknown value uses `best`. `codec` accepts `av01`, `vp9.2`, `vp9`, `h265`, `h264`, `vp8`, `h263`, or `theora`; when omitted, the configured codec is used, and unsupported codecs fall back to `h264`. `audioOnly` accepts a boolean or the string `"1"`. The destination can be given as `outputFolder` or `savePath` and is subject to path validation. If another download is active, its event stream reports a `failed` event.
+
+#### Fetch video or playlist information
+
+```bash
+curl --get 'http://127.0.0.1:8787/info' \
+  --data-urlencode 'source=MyIntegration' \
+  --data-urlencode 'url=https://www.youtube.com/watch?v=VIDEO_ID&list=PLAYLIST_ID'
+```
+
+The `source` and `url` values are required. For `POST /info`, send the same fields as a JSON body. The response is a normalized video or playlist object.
+
+#### Follow download progress with SSE
+
+The global streams remain available for the application UI and legacy integrations:
+
+```bash
+curl --no-buffer 'http://127.0.0.1:8787/download/progress'
+```
+
+The other global streams are `/download/speed`, `/download/stage`, and `/download/playlist-info`. The per-download stream returned in `eventsUrl` is recommended for integrations; it sends named events with JSON data and replays the latest state on connection. Disconnecting from any SSE stream does not cancel the download.
+
+The canonical [OpenAPI/Swagger specification](./openapi.yaml) lives in this application repository. Browse it locally at `/api`, in [Swagger Editor](https://editor.swagger.io/?url=https%3A%2F%2Fraw.githubusercontent.com%2FMasterAcnolo%2FFreedom-Loader%2Fmain%2Fopenapi.yaml), or read the [API reference](https://docs.freedomloader.acnolo.fr/api).
+
+For the full explanation of how downloads are validated, passed to yt-dlp, tracked over IPC or HTTP/SSE, and completed, see the [download lifecycle documentation](https://docs.freedomloader.acnolo.fr/features/download-lifecycle).
 
 ### Advanced Configuration
 
@@ -210,6 +307,9 @@ If you encounter issues:
 
 Freedom Loader can be configured either through the settings panel in the UI or by directly editing the `config.json` file located in the application data directory.
 
+When the application starts, any settings missing from an existing `config.json` are automatically added using the
+defaults from `config/config.default.json`. Existing values and unknown custom keys are preserved.
+
 ### Configuration File Location
 
 #### Windows
@@ -228,9 +328,11 @@ Freedom Loader can be configured either through the settings panel in the UI or 
   "systemTray": true,
   "discordRPC": true,
   "autoCheckInfo": true,
+  "nerdInfoDisplay": false,
   "addThumbnail": true,
   "addMetadata": true,
   "verboseLogs": false,
+  "autoUpdateYtDlp": true,
   "autoDownloadPlaylist": true,
   "keepPlaylistOrder": false,
   "createPlaylistFolders": true,
@@ -240,8 +342,8 @@ Freedom Loader can be configured either through the settings panel in the UI or 
   "downloadSystem": true,
   "notifySystem": true,
   "enableHardwareAcceleration": true,
-  "showChanglogsAfterUpdate": true,
-  "theme": "dark" 
+  "theme": "dark", 
+  "downloadPath": "path/to/folder"
 }
 ```
 
@@ -252,9 +354,11 @@ Freedom Loader can be configured either through the settings panel in the UI or 
 | `systemTray`                 | boolean | `false`  | Allow app to minimize on close                             |
 | `discordRPC`                 | boolean | `true`   | Enable Discord Rich Presence integration                   |
 | `autoCheckInfo`              | boolean | `true`   | Automatically fetch video information on URL paste         |
+| `nerdInfoDisplay`            | boolean | `false`  | Show detailed technical metadata in the single-video preview |
 | `addThumbnail`               | boolean | `true`   | Embed thumbnail in downloaded audio files                  |
 | `addMetadata`                | boolean | `true`   | Add metadata tags to downloaded files                      |
 | `verboseLogs`                | boolean | `false`  | Enable detailed logging for debugging                      |
+| `autoUpdateYtDlp`            | boolean | `true`   | Automatically update yt-dlp when the app starts            |
 | `autoDownloadPlaylist`       | boolean | `true`   | Automatically download entire playlists                    |
 | `keepPlaylistOrder`          | boolean | `false`  | Add index before title, usefull for album                  |
 | `createPlaylistFolders`      | boolean | `false`  | Automatically create a folder for a playlist               |
@@ -264,8 +368,8 @@ Freedom Loader can be configured either through the settings panel in the UI or 
 | `downloadSystem`             | boolean | `true`   | Enable download system                                     |
 | `notifySystem`               | boolean | `true`   | Enable system notifications                                |
 | `enableHardwareAcceleration` | boolean | `true`   | Enable Hardware Acceleration                               |
-| `showChanglogsAfterUpdate`   | boolean | `true`   | Auto-display changelog popup after and update              |
 | `theme`                      | string  | `dark`   | Current Theme Name                                         |
+| `downloadPath`               | string  | null     | Custom Output Folder Path Name                             |
 
 ### Supported Codecs
 
@@ -293,7 +397,7 @@ Freedom Loader uses a client-server architecture within a single Electron applic
 
 ## Theme Workshop
 
-Freedom Loader includes a web-based theme creator available at [Freedom Loader Workshop](https://masteracnolo.github.io/Freedom-Loader-Workshop/).
+Freedom Loader includes a web-based theme creator available at [Freedom Loader Workshop](https://workshop.freedomloader.acnolo.fr/).
 
 - Create custom themes with a live preview of the actual UI
 - Browse and download community themes
@@ -350,10 +454,6 @@ See [BINARIES.md](./BINARIES.md) for how to setup the binaries.
   - Fedora 43+ / Debian 11+ / Ubuntu 20.04+
   - GNOME and KDE desktop environments (when possible)
 - Consider Linux distribution differences early (see [DEVELOPMENT.md](./DEVELOPMENT.md#linux-development-considerations))
-
-## Roadmap
-
-See the most recent Roadmap [Here](https://freedomloader.acnolo.fr/Roadmap).
 
 ## Contributing
 
@@ -433,6 +533,6 @@ You are free to use, modify, and redistribute this software under the terms of t
 
 **Freedom Loader** - Put freedom in your downloads
 
-[Website](https://freedomloader.acnolo.fr/) • [Download](https://github.com/MasterAcnolo/Freedom-Loader/releases) • [Documentation](https://freedomloader.acnolo.fr/wiki) • [Report Bug](https://github.com/MasterAcnolo/Freedom-Loader/issues)
+[Website](https://freedomloader.acnolo.fr/) • [Download](https://github.com/MasterAcnolo/Freedom-Loader/releases) • [Documentation](https://docs.freedomloader.acnolo.fr/) • [Report Bug](https://github.com/MasterAcnolo/Freedom-Loader/issues)
 
 </div>

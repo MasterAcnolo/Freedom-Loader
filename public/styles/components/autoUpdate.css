@@ -52,8 +52,9 @@
     flex-shrink: 0;
 }
 
-.icon-wrap i {
-    font-size: 16px;
+.icon-wrap svg {
+    width: 18px;
+    height: 18px;
     color: #fff;
 }
 

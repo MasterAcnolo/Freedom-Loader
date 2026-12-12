@@ -2,7 +2,7 @@
   "name": "freedom-loader",
   "desktopName": "com.masteracnolo.freedomloader",
   "productName": "Freedom Loader",
-  "version": "1.6.4",
+  "version": "1.7.0",
   "author": "MasterAcnolo <MasterAcnolo@users.noreply.github.com>",
   "description": "Free and open-source GUI for yt-dlp — download video and audio from hundreds of platforms",
   "homepage": "https://freedomloader.acnolo.fr/",
@@ -16,18 +16,17 @@
   },
   "main": "main.js",
   "scripts": {
-    "clean:dist": "rm -rf dist/ && rm -rf srpm-out/",
     "start": "electron --no-warnings .",
+    "start:headless": "node ./headless.js",
     "start:warn": "electron --trace-warnings .",
-    "start:debug": "WAYLAND_DEBUG=1 ELECTRON_ENABLE_LOGGING=1 ELECTRON_ENABLE_STACK_DUMPING=1 electron --enable-logging --v=1 .",
     "dev": "nodemon --watch server --watch app --watch main.js --watch config.js --ext js,json --exec \"electron --no-warnings .\"",
-    "dev:warn": "nodemon --watch server --watch app --watch main.js --watch config.js --ext js,json --exec \"electron --trace-warnings .\"",
-    "dev:debug": "nodemon --watch server --watch app --watch main.js --watch config.js --ext js,json --exec \"WAYLAND_DEBUG=1 ELECTRON_ENABLE_LOGGING=1 ELECTRON_ENABLE_STACK_DUMPING=1 electron --enable-logging --v=1 .\"",
-    "build": "electron-builder",
-    "build:win": "electron-builder --win",
-    "build:linux": "electron-builder --linux",
+    "electron:debug": "WAYLAND_DEBUG=1 ELECTRON_ENABLE_LOGGING=1 ELECTRON_ENABLE_STACK_DUMPING=1 electron --enable-logging --v=1 .",
+    "build": "node scripts/build.js",
+    "build:win": "node scripts/prepare-headless-runtime.js win && electron-builder --win",
+    "build:linux": "node scripts/prepare-headless-runtime.js linux && electron-builder --linux",
     "build:rpm": "npm run clean:dist && npm run build:linux && bash scripts/create-copr-package.sh",
-    "build:all": "electron-builder -wl",
+    "build:all": "npm run build:linux && npm run build:win",
+    "clean:dist": "rm -rf dist/ && rm -rf srpm-out/",
     "release": "bash scripts/release.sh",
     "release:publish": "bash scripts/release.sh --publish",
     "release:dry-run": "bash scripts/release.sh --dry-run",
@@ -45,8 +44,9 @@
     "discord-rpc": "^4.0.1",
     "electron-updater": "^6.6.2",
     "express": "^5.1.0",
-    "express-rate-limit": "^8.2.1",
+    "express-rate-limit": "8.7.2",
     "jszip": "^3.10.1",
+    "swagger-ui-dist": "^5.36.0",
     "webidl-conversions": "^8.0.0",
     "winston": "^3.17.0",
     "winston-daily-rotate-file": "^5.0.0"
@@ -56,7 +56,7 @@
     "@eslint/js": "^10.0.1",
     "@jest/globals": "^30.4.1",
     "@playwright/test": "^1.62.1",
-    "electron": "^44.3.0",
+    "electron": "45.0.0-beta.6",
     "electron-builder": "^26.15.3",
     "eslint": "^10.10.0",
     "eslint-formatter-pretty": "^7.1.0",
@@ -67,7 +67,6 @@
   },
   "build": {
     "appId": "com.masteracnolo.freedomloader",
-    "artifactName": "Freedom-Loader-${version}.${ext}",
     "productName": "Freedom Loader",
     "publish": [
       {
@@ -85,8 +84,25 @@
       "config/config.default.json",
       "config.js",
       "main.js",
+      "headless.js",
       "preload.js",
-      "package.json"
+      "package.json",
+      "openapi.yaml",
+      "!node_modules/**/README",
+      "!node_modules/**/*.md",
+      "!node_modules/**/*.map",
+      "!**/test/**",
+      "!**/__tests__/**"
+    ],
+    "asarUnpack": [
+      "headless.js",
+      "config.js",
+      "package.json",
+      "openapi.yaml",
+      "config/config.default.json",
+      "public/**/*",
+      "server/**/*",
+      "node_modules/**/*"
     ],
     "directories": {
       "buildResources": "build"
@@ -128,6 +144,14 @@
             "ffprobe.exe",
             "deno.exe"
           ]
+        },
+        {
+          "from": "node_modules/node-win-x64/bin/node.exe",
+          "to": "headless/node.exe"
+        },
+        {
+          "from": "scripts/headless-windows.cmd",
+          "to": "headless/start-headless.cmd"
         }
       ]
     },
@@ -140,7 +164,8 @@
       "installerSidebar": "build/banner.bmp",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Freedom Loader"
+      "shortcutName": "Freedom Loader",
+      "include": "build/installer.nsh"
     },
     "linux": {
       "target": [
@@ -163,6 +188,14 @@
             "ffprobe",
             "deno"
           ]
+        },
+        {
+          "from": "node_modules/node-linux-x64/bin/node",
+          "to": "headless/node"
+        },
+        {
+          "from": "scripts/headless-linux.sh",
+          "to": "headless/start-headless"
         }
       ]
     },
@@ -175,6 +208,9 @@
       "fpm": [
         "./package/com.masteracnolo.freedomloader.metainfo.xml=/usr/share/metainfo/com.masteracnolo.freedomloader.metainfo.xml"
       ]
+    },
+    "appImage": {
+      "artifactName": "Freedom-Loader-${version}.${ext}"
     },
     "snap": {
       "confinement": "strict",

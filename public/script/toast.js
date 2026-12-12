@@ -14,32 +14,58 @@ window.showToast = function (message, type = "info", duration = 4000) {
   if (!container) return null;
 
   const toast = document.createElement("div");
-  toast.classList.add("toast", type);
+  const toastType = ["success", "error", "warning", "info"].includes(type) ? type : "info";
+  toast.classList.add("toast", toastType);
 
-  const icons = {
-    success: "check_circle",
-    error: "error",
-    warning: "warning",
-    info: "info"
+  const iconPaths = {
+    success: ["M5 12.5 9.5 17 19 7", "M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Z"],
+    error: ["M8 8l8 8M16 8l-8 8", "M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Z"],
+    warning: ["M12 8v5m0 3h.01", "M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"],
+    info: ["M12 11v5m0-8h.01", "M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Z"]
   };
 
-  const icon = icons[type] || icons.info;
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("fill", "none");
+  icon.setAttribute("aria-hidden", "true");
+  for (const pathData of iconPaths[toastType]) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", pathData);
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    icon.appendChild(path);
+  }
 
-  toast.style.setProperty("--toast-duration", `${duration}ms`);
-  toast.innerHTML = `
-    <span class="toast-icon material-icons-round">${icon}</span>
-    <span class="toast-message">${message}</span>
-    <button class="toast-close" title="Close">×</button>
-    <div class="toast-progress"></div>
-  `;
+  const iconWrapper = document.createElement("span");
+  iconWrapper.className = "toast-icon";
+  iconWrapper.appendChild(icon);
+
+  const toastMessage = document.createElement("span");
+  toastMessage.className = "toast-message";
+  toastMessage.textContent = String(message ?? "");
+
+  const closeButton = document.createElement("button");
+  closeButton.className = "toast-close";
+  closeButton.title = "Close";
+  closeButton.type = "button";
+  closeButton.textContent = "×";
+
+  const progress = document.createElement("div");
+  progress.className = "toast-progress";
+
+  const safeDuration = Number.isFinite(duration) ? Math.max(0, duration) : 4000;
+  toast.style.setProperty("--toast-duration", `${safeDuration}ms`);
+  toast.append(iconWrapper, toastMessage, closeButton, progress);
 
   const closeBtn = toast.querySelector(".toast-close");
   closeBtn.addEventListener("click", () => removeToast(toast));
 
   container.appendChild(toast);
 
-  if (duration > 0) {
-    setTimeout(() => removeToast(toast), duration);
+  if (safeDuration > 0) {
+    setTimeout(() => removeToast(toast), safeDuration);
   }
 
   return toast;
@@ -83,3 +109,12 @@ window.showWarning = (message, duration = 4000) =>
  */
 window.showInfo = (message, duration = 4000) =>
   window.showToast(message, "info", duration);
+
+/**
+ * Listens for toast notifications from the main process and displays them in the UI.
+ */
+window.uiAPI?.onToast(({message, type = "info", duration = 4000} = {}) => {
+  if (typeof message === "string") {
+    window.showToast(message, type, duration);
+  }
+});

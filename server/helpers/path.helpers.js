@@ -1,25 +1,27 @@
 const path = require("path");
 const fs = require("fs");
-const { app } = require("electron");
 const config = require("../../config.js");
+const {electronApp, getResourcesPath, getUserDataPath} = require("../runtime");
 
 /**
  * Is the OS windows
  */
-const isWindows = process.platform === 'win32'
+const isWindows = process.platform === 'win32';
 
 /**
  * On windows the binaries are name.exe on Linux/macOS no
  */
-const ext = isWindows ? '.exe' : ''
+const ext = isWindows ? '.exe' : '';
 
 /**  Centralized resource paths */
 const resourcesPath = config.devMode
   ? path.join(__dirname, "../../resources")
-  : process.resourcesPath;
+    : getResourcesPath();
 
-/**  Default download folder (centralized) */
-const defaultDownloadFolder = path.join(app.getPath("downloads"), "Freedom Loader");
+/**  Default download folder */
+const defaultDownloadFolder = electronApp && typeof electronApp.getPath === "function"
+    ? path.join(electronApp.getPath("downloads"), "Freedom Loader")
+    : path.join(process.env.HOME || process.cwd(), "Downloads", "Freedom Loader");
 
 /**
  * Current platform:
@@ -80,7 +82,7 @@ if (config.devMode) {
   );
 } else {
   userYtDlp = path.join(
-    app.getPath("userData"),
+    getUserDataPath(),
     `yt-dlp${ext}`
   );
 
@@ -95,6 +97,7 @@ if (config.devMode) {
   );
 
   if (!fs.existsSync(userYtDlp) && fs.existsSync(sourceYtDlp)) {
+    fs.mkdirSync(path.dirname(userYtDlp), {recursive: true});
     fs.copyFileSync(sourceYtDlp, userYtDlp);
 
     // Linux/macOS executable permission
@@ -149,7 +152,7 @@ const binaryPaths = {
  * - default themes come from app resources
  * - user themes are persisted in userData to survive updates
  */
-const userThemesPath = path.join(app.getPath("userData"), "themes");
+const userThemesPath = path.join(getUserDataPath(), "themes");
 const defaultThemesSourcePath = path.join("theme");
 
 /**
@@ -234,7 +237,7 @@ function copyDirectory(src, dest) {
       }
     }
   } catch (err) {
-    throw new Error(`Copy error: ${err.message}`);
+    throw new Error(`Copy error: ${err.message}`, {cause: err});
   }
 }
 

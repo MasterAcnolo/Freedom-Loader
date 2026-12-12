@@ -4,7 +4,7 @@ const {getUserBrowser} = require("./getBrowser.helpers.js");
 const { ffmpegPath, denoPath} = require("./path.helpers.js");
 const { configFeatures } = require("../../config.js");
 const { logger } = require("../logger.js");
-const config  = require("../../config")
+const config = require("../../config");
 
 /**
  * Validates whether the provided codec is supported by the application.
@@ -30,14 +30,14 @@ function validateCodec(codec){
 
   const validCodec = [
     "av01","vp9.2", "vp9" , "h265" , "h264" , "vp8" , "h263", "theora" 
-  ]
+  ];
 
   if(validCodec.includes(codec)){
-      logger.info(`Codec Valid: ${codec}`)
-      return codec
+      logger.info(`Codec Valid: ${codec}`);
+      return codec;
   } else{
-    logger.error(`Codec not valid: ${codec}. Using default codec`)
-    return "h264"
+    logger.error(`Codec not valid: ${codec}. Using default codec`);
+    return "h264";
   }
 }
 
@@ -63,7 +63,7 @@ function validateCodec(codec){
  *
  * @returns {string[]} Array of arguments ready to be passed to yt-dlp.
  */
-function buildYtDlpArgs({url, audioOnly, quality, outputFolder, isPlaylist}) {
+function buildYtDlpArgs({url, audioOnly, quality, codec, outputFolder, isPlaylist}) {
 
   logger.info("--- CONFIGURATION ---");
 
@@ -99,7 +99,7 @@ function buildYtDlpArgs({url, audioOnly, quality, outputFolder, isPlaylist}) {
     "--extractor-args","youtube:player_client=default",
     "--js-runtimes", `deno:${denoPath}`,
     "-S", 
-    `vcodec:${validateCodec(configFeatures.customCodec) || "h264"}`+
+    `vcodec:${validateCodec(codec || configFeatures.customCodec) || "h264"}`+
     `,acodec:aac`,
     configFeatures.autoDownloadPlaylist ? "--yes-playlist" : "--no-playlist"
   ];
@@ -144,4 +144,3 @@ function buildYtDlpArgs({url, audioOnly, quality, outputFolder, isPlaylist}) {
 }
 
 module.exports = { buildYtDlpArgs };
-

@@ -13,19 +13,17 @@
     <link rel="stylesheet" href="styles/styles.css">
     <link rel="stylesheet" href="styles/layout/topbar.css">
 
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
 </head>
 <body>
 
     <header>
         <div class="topbar" id="topbar">
             <div class="custom-controls">
-                <button id="devtools-btn" title="Dev Tools">Tools</button>
-                <button id="logs-btn" title="Logs">Logs</button>
+                <button id="devtools-btn" title="Dev Tools" data-debug-only hidden>Tools</button>
+                <button id="logs-btn" title="Logs" data-debug-only hidden>Logs</button>
                 <button id="report-bug-btn" title="Report a bug">Report a Bug</button> <!-- TODO: Find a better place -->
                 <button id="website-btn" title="Website">Website</button>
-                <button id="wiki-btn" title="Wiki">Wiki</button>
+                <button id="wiki-btn" title="Documentation">Documentation</button>
                 <button id="workshop-btn" title="Workshop">Theme Workshop</button>
                 <button id="changelog-btn" title="Changelog">Changelog</button>
                 <!-- <button id="theme-btn" title="Theme">Theme</button> -->
@@ -124,14 +122,6 @@
                 <summary>Advanced Settings</summary>
 
                 <div class="setting-item">
-                    <input type="checkbox" data-key="showChanglogsAfterUpdate" id="showChanglogsAfterUpdate">
-                    <div class="setting-info">
-                    <span class="setting-title">Show Changelogs After Update</span>
-                    <small>Display changelogs after each update.</small>
-                    </div>
-                </div>
-
-                <div class="setting-item">
                     <input data-key="systemTray" id="systemTray" type="checkbox">
                     <div class="setting-info">
                         <span class="setting-title">System Tray</span>
@@ -152,6 +142,14 @@
                     <div class="setting-info">
                         <span class="setting-title">Auto Fetch Info</span>
                         <small>Automatically fetch information for new downloads.</small>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <input data-key="nerdInfoDisplay" id="nerdInfoDisplay" type="checkbox">
+                    <div class="setting-info">
+                        <span class="setting-title">Nerd Info Display</span>
+                        <small>Show technical video metadata such as codecs, bitrate, resolution and FPS.</small>
                     </div>
                 </div>
 
@@ -206,7 +204,7 @@
                 </details>
 
                 <!-- Developer Settings -->
-                <details class="settings-section">
+                <details class="settings-section" data-debug-only hidden>
                 <summary>Developer Settings</summary>
 
                 <div class="setting-item">
@@ -217,11 +215,27 @@
                     </div>
                 </div>
 
+                    <div class="setting-item">
+                        <input data-key="autoUpdateYtDlp" id="autoUpdateYtDlp" type="checkbox">
+                        <div class="setting-info">
+                            <span class="setting-title">Automatically Update yt-dlp</span>
+                            <small>Check for and install yt-dlp updates when the application starts.</small>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <span class="setting-title">Update banner preview</span>
+                            <small>Show a simulated update notification and download progress.</small>
+                        </div>
+                        <button id="mock-update-btn" class="mock-update-button" type="button" title="Preview the update banner">Mock Update</button>
+                    </div>
+
                 </details>
 
                 <div class="settings-footer">
                 <button id="open-theme">Open Theme Folder</button>
-                <button id="open-json-btn">Open JSON Configuration</button>
+                <button id="open-json-btn" data-debug-only hidden>Open JSON Configuration</button>
             </div>
 
 
@@ -233,7 +247,7 @@
             <h1 id="title"> Freedom Loader </h1>
             <p id="subtitle"> Because why not? </p>
             
-            <form action="/download" method="POST" id="downloadForm">
+            <form id="downloadForm">
                 <div class="url-input-container">
                     <input type="text" name="url" placeholder="URL" id="UrlInput">
                     <button type="button" id="pasteBtn" class="paste-btn" title="Paste from clipboard">
@@ -260,6 +274,8 @@
                     <option value="480">480p</option>
                 </select>
 
+                <input type="hidden" name="source" value="Freedom-Loader-App">
+
                 <button type="submit" onclick="startProgress()">Download</button>
             </form>
 
@@ -279,7 +295,7 @@
                     <div id="downloadProgressText"></div> 
                     <div id="downloadSpeedText"></div>
                     <div id="playlistInfoText" style="display: none; font-size: 0.9rem;"></div>
-                    <button type="button" id="stopBtn" onclick="stopDownload()" class="stop-btn" style="display:none;" title="Stop download">■</button>
+                    <button type="button" id="stopBtn" class="stop-btn" style="display:none;" title="Stop download">■</button>
                 </div>
             </div>
 
@@ -294,7 +310,7 @@
                     <span>Fetching info...</span>
                 </div>
 
-                <div id="videoInfo" style="margin-top: 20px;"></div>
+                <div id="videoInfo"></div>
             </div>
 
             <span id="version-badge" class="version-badge"></span>
@@ -304,21 +320,6 @@
     <!-- Toast Container -->
     <div id="toast-container"></div>
 
-    <div class="changelog-overlay" id="changelog-overlay" hidden>
-        <section class="changelog-modal" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-            <div class="changelog-header">
-                <div>
-                    <span class="changelog-eyebrow">Freedom Loader</span>
-                    <h2 id="changelog-title">What's new</h2>
-                </div>
-                <button class="changelog-close" id="changelog-close" type="button" title="Close changelog" aria-label="Close changelog">&times;</button>
-            </div>
-            <div class="changelog-list" id="changelog-list">
-                <p class="changelog-loading">Loading changelog...</p>
-            </div>
-        </section>
-    </div>
-
     <h2 id="reference"> Because Why Not ? </h2>
 
     <div id="updateAvailable" style="display:none">
@@ -326,7 +327,9 @@
             <div class="banner-row">
                 <div class="banner-left">
                     <div class="icon-wrap">
-                        <span class="material-symbols-outlined" id="update-icon">download</span>
+                        <svg id="update-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M12 3v12m0 0 5-5m-5 5-5-5M5 17v3h14v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
                     </div>
                     <div class="text-block">
                         <span class="update-title" id="update-title">Update available</span>
@@ -353,14 +356,15 @@
     <script src="script/custompath.js"></script>
     <script src="script/settingsPanel.js"></script>
     <script src="script/appVersion.js"></script>
+    <script src="script/debugDancingCat.js"></script>
     <script src="script/downloadstatus.js"></script>
     <script src="script/fetchinfo.js"></script>
     <script src="script/progressBar.js"></script>
     <script src="script/customthemes.js"></script>
     <script src="script/reportBug.js"></script>
     <script src="script/autoUpdate.js"></script>
-    <script type="module" src="script/changelog.js"></script>
     <script type="module" src="script/topbar.js"></script>
+    <script src="script/debugMode.js"></script>
 
 </body>
 </html>

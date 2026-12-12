@@ -58,15 +58,22 @@ function applyTheme(theme) {
   root.style.setProperty("--progress-bar-bg-color", style.progressBar?.background || "#444444");
   root.style.setProperty("--progress-bar-fill-color", style.progressBar?.fill || "#2196f3");
 
-  root.style.setProperty("--video-info-bg-color", style.videoInfo?.background || "#1a1a1a");
-  root.style.setProperty("--video-info-text-color", style.videoInfo?.text || "#e0e0e0");
-  root.style.setProperty("--video-info-heading-color", style.videoInfo?.heading || "#2196f3");
-  root.style.setProperty("--video-info-list-color", style.videoInfo?.list || "#cccccc");
-  root.style.setProperty("--video-info-list-strong-color", style.videoInfo?.strong || "#ffffff");
-  root.style.setProperty("--video-info-link-color", style.videoInfo?.link || "#2196f3");
-  root.style.setProperty("--video-info-link-hover-color", style.videoInfo?.linkHover || "#1976d2");
+  const videoInfoBackground = style.videoInfo?.background || style.form?.background || style.colors?.background || "#1a1a1a";
+  const videoInfoText = style.videoInfo?.text || style.colors?.text?.default || "#e0e0e0";
+  const videoInfoHeading = style.videoInfo?.heading || style.colors?.text?.subtitle || "#2196f3";
+  const videoInfoLink = style.videoInfo?.link || style.colors?.text?.subtitle || "#2196f3";
+  root.style.setProperty("--video-info-bg-color", videoInfoBackground);
+  root.style.setProperty("--video-info-text-color", videoInfoText);
+  root.style.setProperty("--video-info-heading-color", videoInfoHeading);
+  root.style.setProperty("--video-info-list-color", style.videoInfo?.list || videoInfoText);
+  root.style.setProperty("--video-info-list-strong-color", style.videoInfo?.strong || videoInfoText);
+  root.style.setProperty("--video-info-link-color", videoInfoLink);
+  root.style.setProperty("--video-info-link-hover-color", style.videoInfo?.linkHover || videoInfoLink);
 
-  root.style.setProperty("--playlist-background-color", style.playlist?.background || "#303030");
+  root.style.setProperty(
+      "--playlist-background-color",
+      style.playlist?.background || videoInfoBackground
+  );
 
   root.style.setProperty("--settings-button-bg-color", style.settings?.button?.background || "#1e1e1e");
   root.style.setProperty("--settings-button-text-color", style.settings?.button?.text || "#e0e0e0");
@@ -78,6 +85,7 @@ function applyTheme(theme) {
   root.style.setProperty("--settings-section-bg-color", style.settings?.background?.section || "#2a2a2a");
   root.style.setProperty("--settings-text-color", style.settings?.text || "#e0e0e0");
   root.style.setProperty("--settings-subtitle-color", style.settings?.subtitle || "#aaaaaa");
+  root.style.setProperty("--settings-close-btn-color", style.settings?.close || "#ffffff");
 
   const subtitleEl = document.getElementById("subtitle");
   if (subtitleEl) subtitleEl.textContent = theme.subtitle || theme.name;
@@ -89,7 +97,7 @@ function applyTheme(theme) {
  * @param {string} themeId
  */
 function saveTheme(themeId) {
-  window.electronAPI.setFeature("theme", themeId);
+  window.featureAPI.setFeature("theme", themeId);
 }
 
 /**
@@ -98,7 +106,7 @@ function saveTheme(themeId) {
  * @param {Array} themes
  */
 function populateThemeSelect(themes) {
-  themeSelect.innerHTML = "";
+  themeSelect.replaceChildren();
 
   for (const theme of themes) {
     const option = document.createElement("option");
@@ -115,7 +123,7 @@ function populateThemeSelect(themes) {
  * - applies selected theme
  */
 async function initThemes() {
-  loadedThemes = await window.electronAPI.getThemes();
+  loadedThemes = await window.themeAPI.getThemes();
 
   if (!loadedThemes.length) {
     const defaultTheme = {
@@ -215,7 +223,7 @@ async function initThemes() {
 
   populateThemeSelect(loadedThemes);
 
-  const features = await window.electronAPI.getFeatures();
+  const features = await window.featureAPI.getFeatures();
   const savedId = features.theme;
 
   const theme = loadedThemes.find(t => t.id === savedId) || loadedThemes[0];
@@ -239,10 +247,10 @@ themeSelect.addEventListener("change", (e) => {
  * Reloads themes from backend and reapplies current selection.
  */
 async function refreshThemes() {
-  loadedThemes = await window.electronAPI.reloadThemes();
+  loadedThemes = await window.themeAPI.reloadThemes();
   populateThemeSelect(loadedThemes);
 
-  const features = await window.electronAPI.getFeatures();
+  const features = await window.featureAPI.getFeatures();
   const savedId = features.theme;
 
   const theme = loadedThemes.find(t => t.id === savedId) || loadedThemes[0];

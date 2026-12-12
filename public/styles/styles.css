@@ -13,10 +13,17 @@
 @import url("components/progressBar.css");
 @import url("components/toast.css");
 @import url("components/autoUpdate.css");
-@import url("components/changelog.css");
 
 @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 
+
+[data-debug-only][hidden] {
+  display: none !important;
+}
+
+[data-debug-only] {
+  display: block !important;
+}
 
 /* Mark element as disabled */
 .disabled {
@@ -61,6 +68,16 @@ header {
     height: 48px;
 }
 
+.custom-link {
+    text-decoration: none;
+    color: var(--default-text-color);
+    transition: opacity 0.2s ease;
+}
+
+.custom-link:hover {
+    opacity: 0.7;
+}
+
 main {
     width: 100%;
     height: calc(100vh - 48px);
@@ -82,12 +99,12 @@ main::-webkit-scrollbar {
 }
 
 main::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--default-text-color) 6%, transparent);
   border-radius: 5px;
 }
 
 main::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: color-mix(in srgb, var(--default-text-color) 25%, transparent);
   border-radius: 5px;
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -95,21 +112,8 @@ main::-webkit-scrollbar-thumb {
 }
 
 main::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.35);
+  background-color: color-mix(in srgb, var(--default-text-color) 40%, transparent);
   transform: scaleX(1.05);
-}
-
-/* Thème clair */
-body.light main::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-body.light main::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.25);
-}
-
-body.light main::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(0, 0, 0, 0.45);
 }
 
 .container{
@@ -127,4 +131,34 @@ button,
 select, 
 label {
   transition: background-color 0.2s ease, color 0.5s ease, border-color 0.2s ease;
+}
+
+.debug-dancing-cat {
+  position: fixed;
+  z-index: 1200;
+  top: 58vh;
+  left: 12px;
+  width: min(30vw, 340px);
+  max-height: 78vh;
+  pointer-events: none;
+  user-select: none;
+  will-change: top, left;
+}
+
+.debug-dancing-cat img {
+  display: block;
+  width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+}
+
+.debug-dancing-cat[hidden] {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .debug-dancing-cat {
+    width: min(44vw, 240px);
+  }
 }

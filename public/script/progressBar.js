@@ -24,8 +24,8 @@ const playlistInfoEvt = new EventSource("/download/playlist-info");
  */
 function startProgress() {
   progressBar.style.width = "0%";
-  progressBarText.innerHTML = "0%";
-  speedElement.innerHTML = "0 Mib/s";
+  progressBarText.textContent = "0%";
+  speedElement.textContent = "0 Mib/s";
 }
 
 /**
@@ -53,7 +53,7 @@ function updateProgress(percent) {
   }
 
   progressBar.style.width = `${percent}%`;
-  progressBarText.innerHTML = `${percent}%`;
+  progressBarText.textContent = `${percent}%`;
 }
 
 /**
@@ -91,14 +91,14 @@ const evtSource = new EventSource("/download/progress");
 evtSource.onmessage = e => {
   if (e.data === "reset") {
     startProgress();
-    window.electronAPI.setProgress(0);
+    window.downloadAPI.setProgress(0);
     return;
   }
 
   if (e.data === "done") {
     setTimeout(() => {
       resetProgress();
-      window.electronAPI.setProgress(-1);
+      window.downloadAPI.setProgress(-1);
     }, 2000);
     return;
   }
@@ -107,7 +107,7 @@ evtSource.onmessage = e => {
 
   if (!isNaN(percent)) {
     updateProgress(percent);
-    window.electronAPI.setProgress(percent);
+    window.downloadAPI.setProgress(percent);
   }
 };
 

@@ -71,7 +71,7 @@ if(devMode){
 const { initThemes } = require("./app/themeManager");
 
 const { initAutoUpdater } = require("./app/autoUpdater");
-const { startRPC, stopRPC } = require("./app/discordRPC");
+const { startRPC, destroyRPC } = require("./app/discordRPC");
 const { checkNativeDependencies } = require("./app/dependencyCheck");
 const { updateYtDlp } = require("./app/ytDlpUpdater");
 const { createMainWindow, getMainWindow } = require("./app/windowManager");
@@ -103,8 +103,8 @@ let isCleanedUp = false;
 async function cleanShutdown() {
   try {
     destroyTray();
-    await stopRPC();
-    stopServer(); 
+    await destroyRPC();
+    await stopServer();
 
   } catch (err) {
     logger.error("Error during cleanup:", err);
@@ -142,10 +142,16 @@ app.whenReady().then(async () => {
 
   createSplashWindow();
 
+  // Check for native dependencies (yt-dlp, ffmpeg, ffprobe, deno), only if not in dev mode.
   if (!devMode && !checkNativeDependencies()) return;
 
   const { userYtDlp } = require("./server/helpers/path.helpers");
-  updateYtDlp(userYtDlp);
+
+  if (configFeatures.autoUpdateYtDlp !== false) {
+    updateYtDlp(userYtDlp);
+  } else {
+    logger.info("yt-dlp automatic updates skipped.");
+  }
 
   try {
     setSplashProgress(0); // Checking dependencies

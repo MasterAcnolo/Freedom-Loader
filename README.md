@@ -57,7 +57,6 @@ The primary goal is to make media downloading accessible to users who want offli
 - **Video codec options** - Support for AV1, VP9, VP9.2, H.265, H.264, VP8, H.263, and Theora codecs
 - **Custom output directory** - User-configurable download location with path validation
 - **Cookie integration** - Firefox cookie support for accessing age-restricted and member-only content
-- **Headless auto-start (experimental, Windows)** - Optionally launch the headless service in the background at login, chosen during installation
 
 ### User Interface
 
@@ -80,6 +79,7 @@ The primary goal is to make media downloading accessible to users who want offli
 - **Native dependency validation** - Startup checks for yt-dlp, FFmpeg, FFprobe, and Deno binaries
 - **Rate limiting** - Express-based request throttling to prevent server overload
 - **[Headless mode](#headless-mode)** - Run the local API and download engine without opening the desktop interface
+- **Headless auto-start (experimental, Windows)** - Optionally launch the headless service in the background at login, chosen during installation
 - **Graceful shutdown** - Proper cleanup of servers, logs, and RPC connections
 - **System notifications** - Windows notifications on download completion (clickable to open folder)
 - **Splash screen** - animated loading screen on startup
@@ -216,7 +216,39 @@ During installation, the Windows installer asks whether Freedom Loader Headless 
 
 To disable it, turn off the `FreedomLoaderHeadless` entry in Task Manager (Startup apps tab), or delete the `FreedomLoaderHeadless` value under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run`. Because the service runs without a window, end the `node.exe` process started from the installation's `resources\headless` folder to stop it for the current session. Uninstalling Freedom Loader removes the auto-start entry.
 
-Auto-start is not provided (yet) on Linux.
+#### Auto-start on Linux
+
+> [!NOTE]
+> This only applies to `.deb` and `.rpm` installations. AppImage and Snap builds are not covered.
+
+The installers do not set up auto-start on Linux, but you can enable it yourself with a systemd user service. Create `~/.config/systemd/user/freedom-loader-headless.service`:
+
+```ini
+[Unit]
+Description=Freedom Loader Headless
+
+[Service]
+ExecStart="/opt/Freedom Loader/resources/headless/start-headless"
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+Adjust the `ExecStart` path to match where `resources/headless/start-headless` lives on your system, then enable and start the service:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now freedom-loader-headless.service
+```
+
+The service starts when you log in and listens on `127.0.0.1:8787`. To stop it and disable auto-start:
+
+```bash
+systemctl --user disable --now freedom-loader-headless.service
+```
+
+To keep it running without an active login session, run `loginctl enable-linger $USER`.
 
 #### Environment variables
 
@@ -374,7 +406,7 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
 | `notifySystem`               | boolean | `true`   | Enable system notifications                                |
 | `enableHardwareAcceleration` | boolean | `true`   | Enable Hardware Acceleration                               |
 | `theme`                      | string  | `dark`   | Current Theme Name                                         |
-| `downloadPath`               | string  | null     | Custom Output Folder Path Name                             |
+| `downloadPath`               | string  | `null`     | Custom Output Folder Path Name                             |
 
 ### Supported Codecs
 
@@ -443,7 +475,7 @@ More details in the [Docs](https://docs.freedomloader.acnolo.fr/features/archite
 
 ## Development
 
-If you are interested in running a local non compiled version of Freedom Loader or just want to contribute, see [DEVELOPMENT](./DEVELOPMENT.md)
+If you are interested in running a local non-compiled version of Freedom Loader or just want to contribute, see [DEVELOPMENT](./DEVELOPMENT.md)
 
 ### Additional Dependencies
 

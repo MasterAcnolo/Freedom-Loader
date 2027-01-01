@@ -5,7 +5,7 @@
 
 ### Improvements
 
-- **UI**: Refactored the design of the toast notification
+- **UI**: Refactored the design of the toast notification and added a skeleton for lazy loaded images
 
 ### Fixes
 

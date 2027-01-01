@@ -9,7 +9,8 @@ Before you begin, ensure you have the following installed on your machine:
 - **Node.js** (v22 or higher recommended)
 - **npm** (comes with Node.js)
 - **Git**
-- **yt-dlp binaries**: Freedom Loader requires native binaries to function. Read [BINARIES.md](./BINARIES.md) for download instructions and placement in `resources/binaries/`.
+- **Media tools**: Freedom Loader requires yt-dlp, FFmpeg/FFprobe, and Deno. On Linux the app can resolve tools from
+  `resources/binaries/linux/` or `PATH`; see [BINARIES.md](./BINARIES.md) for build requirements.
 
 ## Setup Instructions
 
@@ -28,7 +29,9 @@ npm install
 
 ### 3. Install the Binaries
 
-Follow the instructions in `BINARIES.md` to place `yt-dlp`, `ffmpeg`, `ffprobe`, and `deno` in the correct `resources/binaries/` folder for your OS.
+For local development, place the tools in `resources/binaries/` as described in `BINARIES.md`, or install them on Linux
+and make them available in `PATH`. Package builds that bundle tools require `node scripts/fetch-binaries.js linux`
+(Linux) or `node scripts/fetch-binaries.js win` (Windows).
 
 ### 4. Run in Development Mode
 
@@ -53,7 +56,8 @@ npm start
 
 ### Building
 
-- `npm run build:linux` — Build Linux packages (AppImage, deb, snap)
+- `npm run build:linux` — Build Linux AppImage and Snap with bundled tools, plus a DEB using system yt-dlp/FFmpeg
+  dependencies and bundled Deno
 - `npm run build:win` — Build Windows installer (.exe)
 - `npm run build:rpm` — Build RPM and SRPM for COPR (Fedora)
 - `npm run build:all` — Build both Windows and Linux (not recommended because it adds both OS binaries into a single package. The output file is 2x bigger than expected).

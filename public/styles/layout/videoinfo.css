@@ -32,9 +32,78 @@
   object-fit: cover;
 }
 
+#videoInfo .thumb-wrapper.image-frame {
+    width: min(310px, 100%);
+    height: 174px;
+}
+
+#videoInfo .thumb-wrapper.image-frame img {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+}
+
+#videoInfo .image-frame {
+    overflow: hidden;
+    background: color-mix(in srgb, var(--video-info-text-color) 10%, transparent);
+}
+
+#videoInfo .image-skeleton {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    background: linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--video-info-text-color) 6%, transparent) 25%,
+            color-mix(in srgb, var(--video-info-text-color) 18%, transparent) 50%,
+            color-mix(in srgb, var(--video-info-text-color) 6%, transparent) 75%
+    );
+    background-size: 200% 100%;
+    animation: image-skeleton-shimmer 1.5s linear infinite;
+    pointer-events: none;
+}
+
+#videoInfo .image-frame.is-loaded .image-skeleton {
+    display: none;
+}
+
+#videoInfo .image-placeholder {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+    background: color-mix(in srgb, var(--video-info-bg-color) 92%, transparent);
+    color: var(--video-info-text-color);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+#videoInfo .image-placeholder[hidden] {
+    display: none;
+}
+
+@keyframes image-skeleton-shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #videoInfo .image-skeleton {
+        animation: none;
+    }
+}
+
 #videoInfo .thumb-wrapper.is-playlist::after {
   content: "Playlist";
   position: absolute;
+    z-index: 3;
   bottom: 8px;
   right: 8px;
   background: rgba(0, 0, 0, 0.85);
@@ -224,6 +293,16 @@
   box-shadow: none;
 }
 
+#videoInfo .playlist-cover {
+    position: relative;
+    z-index: 1;
+}
+
+.playlist-cover-frame.image-frame .image-skeleton,
+.playlist-cover-frame.image-frame .image-placeholder {
+    border-radius: 9px;
+}
+
 .playlist-cover-placeholder {
   display: flex;
   align-items: center;
@@ -235,6 +314,7 @@
 
 .playlist-cover-badge {
   position: absolute;
+    z-index: 3;
   right: 0.6rem;
   bottom: 0.6rem;
   padding: 0.25rem 0.55rem;

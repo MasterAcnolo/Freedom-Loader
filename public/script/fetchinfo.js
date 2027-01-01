@@ -115,6 +115,36 @@ function safeHttpUrl(value) {
 }
 
 /**
+ * Updates an image frame when its lazy-loaded image finishes or fails.
+ *
+ * @param {HTMLElement|null} frame - Container for the image and its placeholders.
+ */
+function bindImageLoading(frame) {
+  const image = frame?.querySelector("img");
+  if (!image) return;
+
+  const showLoaded = () => {
+    frame.classList.remove("is-loading");
+    frame.classList.add("is-loaded");
+  };
+  const showError = () => {
+    frame.classList.remove("is-loading");
+    frame.classList.add("image-error");
+    image.remove();
+    const placeholder = frame.querySelector(".image-placeholder");
+    if (placeholder) placeholder.hidden = false;
+  };
+
+  image.addEventListener("load", showLoaded, {once: true});
+  image.addEventListener("error", showError, {once: true});
+
+  if (image.complete) {
+    if (image.naturalWidth > 0) showLoaded();
+    else showError();
+  }
+}
+
+/**
  * Formats a duration in seconds as minutes and seconds, or hours when needed.
  *
  * @param {number} duration - Duration in seconds.
@@ -266,9 +296,11 @@ async function init() {
         infoDiv.classList.add("playlist-mode");
         infoDiv.innerHTML = `
           <section class="playlist-cover-panel" aria-label="Playlist information">
-            <div class="playlist-cover-frame">
+            <div class="playlist-cover-frame ${coverUrl ? "image-frame is-loading" : ""}">
               ${coverUrl
-                ? `<img class="playlist-cover" src="${escapeHtml(coverUrl)}" alt="Cover for ${title}">`
+            ? `<span class="image-skeleton" aria-hidden="true"></span>
+                  <img class="playlist-cover" loading="lazy" decoding="async" src="${escapeHtml(coverUrl)}" alt="Cover for ${title}">
+                  <div class="image-placeholder" role="img" aria-label="Playlist cover unavailable" hidden>Image unavailable</div>`
                 : `<div class="playlist-cover-placeholder" role="img" aria-label="No playlist cover available">No cover available</div>`}
               <span class="playlist-cover-badge">Playlist</span>
             </div>
@@ -322,6 +354,8 @@ async function init() {
             </div>
           </section>
         `;
+
+        bindImageLoading(infoDiv.querySelector(".playlist-cover-frame"));
 
         const listDiv = document.getElementById("playlistVideos");
 
@@ -403,11 +437,13 @@ async function init() {
           ? `<a class="custom-link" href="${escapeHtml(channelUrl)}" target="_blank" rel="noopener noreferrer"><strong>${uploader}</strong></a>`
           : `<strong>${uploader}</strong>`;
       const thumbnailContent = thumbnailUrl
-          ? `<img src="${escapeHtml(thumbnailUrl)}" alt="Thumbnail of ${videoTitle} from ${extractor}">`
+          ? `<span class="image-skeleton" aria-hidden="true"></span>
+            <img loading="lazy" decoding="async" src="${escapeHtml(thumbnailUrl)}" alt="Thumbnail of ${videoTitle} from ${extractor}">
+            <div class="image-placeholder" role="img" aria-label="Video thumbnail unavailable" hidden>Image unavailable</div>`
           : "";
 
       infoDiv.innerHTML = `
-          <div class="thumb-wrapper ${isPlaylist ? "is-playlist" : ""}">
+          <div class="thumb-wrapper ${isPlaylist ? "is-playlist" : ""} ${thumbnailUrl ? "image-frame is-loading" : ""}">
             ${thumbnailContent}
           </div>
           <div class="title-uploader">
@@ -425,6 +461,7 @@ async function init() {
           ${nerdInfoHtml}
       `;
 
+      bindImageLoading(infoDiv.querySelector(".thumb-wrapper.image-frame"));
       infoDiv.classList.add("visible");
     });
 

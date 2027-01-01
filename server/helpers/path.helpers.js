@@ -2,149 +2,68 @@ const path = require("path");
 const fs = require("fs");
 const config = require("../../config.js");
 const {electronApp, getResourcesPath, getUserDataPath} = require("../runtime");
+const {isExecutableFile, resolveExecutable} = require("./binaryResolver");
 
-/**
- * Is the OS windows
- */
-const isWindows = process.platform === 'win32';
-
-/**
- * On windows the binaries are name.exe on Linux/macOS no
- */
-const ext = isWindows ? '.exe' : '';
-
-/**  Centralized resource paths */
+const isWindows = process.platform === "win32";
+const ext = isWindows ? ".exe" : "";
 const resourcesPath = config.devMode
   ? path.join(__dirname, "../../resources")
     : getResourcesPath();
 
-/**  Default download folder */
 const defaultDownloadFolder = electronApp && typeof electronApp.getPath === "function"
     ? path.join(electronApp.getPath("downloads"), "Freedom Loader")
     : path.join(process.env.HOME || process.cwd(), "Downloads", "Freedom Loader");
 
-/**
- * Current platform:
- * win32 | linux | darwin
- */
 const platform = process.platform;
-
-/**
- * Dev source tree uses platform-named subfolders (matches resources/binaries/{win-32,linux,darwin}).
- * Packaged builds flatten everything directly under binaries/, since each
- * platform build only ships its own binaries — no subfolder needed.
- */
 const devPlatformFolder = {
   win32: "win-32",
   linux: "linux",
-  darwin: "darwin"
+  darwin: "darwin",
 }[platform];
 
 const binariesPath = config.devMode
     ? path.join(resourcesPath, "binaries", devPlatformFolder)
     : path.join(resourcesPath, "binaries");
 
+const bundledBinaryPaths = {
+  ytDlp: path.join(binariesPath, `yt-dlp${ext}`),
+  ffmpeg: path.join(binariesPath, `ffmpeg${ext}`),
+  ffprobe: path.join(binariesPath, `ffprobe${ext}`),
+  deno: path.join(binariesPath, `deno${ext}`),
+};
 
-/**
- * Runtime-resolved binary paths.
- * These values differ between development and production builds.
- */
+const resolvedYtDlp = resolveExecutable(`yt-dlp${ext}`, bundledBinaryPaths.ytDlp);
+const isYtDlpBundled = resolvedYtDlp === bundledBinaryPaths.ytDlp;
+let userYtDlp = resolvedYtDlp;
 
-let userYtDlp;
-let ffmpegPath;
-let denoPath;
-
-/** Source binary bundled inside application resources (used for first-time copy) */
-const sourceYtDlp = path.join(
-  binariesPath,
-  `yt-dlp${ext}`
-);
-
-/**
- * Resolve binary locations depending on environment:
- * - dev: local resources folder
- * - prod: extracted userData + packaged resources
- */
-if (config.devMode) {
-  userYtDlp = path.join(
-    binariesPath,
-    `yt-dlp${ext}`
-  );
-
-  ffmpegPath = path.join(
-    binariesPath,
-    `ffmpeg${ext}`
-  );
-
-  denoPath = path.join(
-    binariesPath,
-    `deno${ext}`
-  );
-} else {
-  userYtDlp = path.join(
-    getUserDataPath(),
-    `yt-dlp${ext}`
-  );
-
-  ffmpegPath = path.join(
-    binariesPath,
-    `ffmpeg${ext}`
-  );
-
-  denoPath = path.join(
-    binariesPath,
-    `deno${ext}`
-  );
-
-  if (!fs.existsSync(userYtDlp) && fs.existsSync(sourceYtDlp)) {
+if (isYtDlpBundled && !config.devMode) {
+  userYtDlp = path.join(getUserDataPath(), `yt-dlp${ext}`);
+  if (!isExecutableFile(userYtDlp)) {
     fs.mkdirSync(path.dirname(userYtDlp), {recursive: true});
-    fs.copyFileSync(sourceYtDlp, userYtDlp);
-
-    // Linux/macOS executable permission
-    if (!isWindows) {
-      try {
-        fs.chmodSync(userYtDlp, 0o755);
-      } catch (err) {
-          getLogger().warn(`Failed to chmod yt-dlp: ${err.message}`);
-      }
-    }
+    fs.copyFileSync(bundledBinaryPaths.ytDlp, userYtDlp);
+    if (!isWindows) fs.chmodSync(userYtDlp, 0o755);
   }
 }
 
-/**
- * Centralized notification and UI icon paths.
- * Used by Electron notifications and UI components.
- */
+const ffmpegPath = resolveExecutable(`ffmpeg${ext}`, bundledBinaryPaths.ffmpeg);
+const ffprobePath = resolveExecutable(`ffprobe${ext}`, bundledBinaryPaths.ffprobe);
+const denoPath = resolveExecutable(`deno${ext}`, bundledBinaryPaths.deno);
+const binaryPaths = {ytDlp: userYtDlp, ffmpeg: ffmpegPath, ffprobe: ffprobePath, deno: denoPath};
+const requiredBinaries = [
+  {name: `yt-dlp${ext}`, path: userYtDlp},
+  {name: `ffmpeg${ext}`, path: ffmpegPath},
+  {name: `ffprobe${ext}`, path: ffprobePath},
+  {name: `deno${ext}`, path: denoPath},
+];
+
+function getMissingBinaries() {
+  return requiredBinaries.filter(({path: binaryPath}) => !isExecutableFile(binaryPath));
+}
+
 const iconPaths = {
   confirm: path.join(resourcesPath, "confirm-icon.png"),
   error: path.join(resourcesPath, "error.png"),
-  app: path.join(resourcesPath, "app-icon.ico")
-};
-
-/**
- * Static reference paths to bundled binaries.
- * Used mainly for verification and diagnostics.
- */
-const binaryPaths = {
-  ytDlp: path.join(
-    binariesPath,
-    `yt-dlp${ext}`
-  ),
-
-  ffmpeg: path.join(
-    binariesPath,
-    `ffmpeg${ext}`
-  ),
-
-  ffprobe: path.join(
-    binariesPath,
-    `ffprobe${ext}`
-  ),
-
-  deno: path.join(
-    binariesPath,
-    `deno${ext}`
-  )
+  app: path.join(resourcesPath, "app-icon.ico"),
 };
 
 /**
@@ -256,9 +175,11 @@ function copyDirectory(src, dest) {
 
 
 function validateBinaries() {
-  if (!userYtDlp) getLogger().error("Missing yt-dlp binary");
-  if (!ffmpegPath) getLogger().error("Missing ffmpeg binary");
-  if (!denoPath) getLogger().error("Missing deno binary");
+  const missing = getMissingBinaries();
+  for (const {name, path: binaryPath} of missing) {
+    getLogger().error(`Missing or non-executable dependency ${name}: ${binaryPath || "not found"}`);
+  }
+  return missing;
 }
 
 /**
@@ -269,4 +190,19 @@ function getLogger() {
     return require("../logger.js").logger;
 }
 
-module.exports = { userYtDlp, ffmpegPath, denoPath, iconPaths, binaryPaths, resourcesPath, defaultDownloadFolder, userThemesPath, initUserThemes, isWindows, validateBinaries };
+module.exports = {
+  userYtDlp,
+  ffmpegPath,
+  ffprobePath,
+  denoPath,
+  iconPaths,
+  binaryPaths,
+  resourcesPath,
+  defaultDownloadFolder,
+  userThemesPath,
+  initUserThemes,
+  isWindows,
+  isYtDlpBundled,
+  getMissingBinaries,
+  validateBinaries
+};

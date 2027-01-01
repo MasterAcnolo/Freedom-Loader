@@ -1,7 +1,8 @@
 # External binaries
 
-This project depends on four external tools that are **not bundled in the repository**.
-They must be present in the correct folder before building or running the app locally. You can fetch them automatically with a script, or install them manually.
+This project uses four external tools: yt-dlp, FFmpeg/FFprobe, and Deno. Development builds can resolve tools from
+`resources/binaries/` or from Linux `PATH`. Windows and AppImage/Snap packages bundle all four tools; DEB/RPM packages
+use the system's yt-dlp and FFmpeg packages and bundle Deno.
 
 ## Required tools
 
@@ -91,5 +92,7 @@ chmod +x resources/binaries/linux/deno
 ## Notes
 
 - These binaries are excluded from version control via `.gitignore`.
-- Use recent releases of each tool.
-- yt-dlp does not need to be updated manually. At every startup, the application tries to update it, unless automatic yt-dlp updates have been disabled in the settings.
+- Use recent releases of each tool. Linux package builds need the complete set for AppImage and Snap; DEB/RPM also use
+  the Deno file.
+- Bundled yt-dlp can be updated at startup when enabled in settings. For DEB/RPM, DNF/APT own and update yt-dlp, so the
+  application does not self-update it.

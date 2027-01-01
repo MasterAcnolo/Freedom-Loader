@@ -11,17 +11,19 @@
  */
 window.showToast = function (message, type = "info", duration = 4000) {
   const container = document.getElementById("toast-container");
-  if (!container) return null;
+  if (!container || !message) return null;
 
   const toast = document.createElement("div");
   const toastType = ["success", "error", "warning", "info"].includes(type) ? type : "info";
   toast.classList.add("toast", toastType);
 
+  const circle = "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20Z";
+
   const iconPaths = {
-    success: ["M5 12.5 9.5 17 19 7", "M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Z"],
-    error: ["M8 8l8 8M16 8l-8 8", "M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Z"],
-    warning: ["M12 8v5m0 3h.01", "M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"],
-    info: ["M12 11v5m0-8h.01", "M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5Z"]
+    success: [circle, "m9 12 2 2 4-4"],
+    error: [circle, "m15 9-6 6", "m9 9 6 6"],
+    warning: ["m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3", "M12 9v4", "M12 17h.01"],
+    info: [circle, "M12 16v-4", "M12 8h.01"]
   };
 
   const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -59,8 +61,7 @@ window.showToast = function (message, type = "info", duration = 4000) {
   toast.style.setProperty("--toast-duration", `${safeDuration}ms`);
   toast.append(iconWrapper, toastMessage, closeButton, progress);
 
-  const closeBtn = toast.querySelector(".toast-close");
-  closeBtn.addEventListener("click", () => removeToast(toast));
+  closeButton.addEventListener("click", () => removeToast(toast));
 
   container.appendChild(toast);
 

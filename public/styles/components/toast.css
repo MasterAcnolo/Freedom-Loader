@@ -108,6 +108,14 @@
   background-color: #22c55e;
 }
 
+.toast.info .toast-progress {
+  background-color: #0ea5e9;
+}
+
+.toast.warning .toast-progress {
+  background-color: #f59e0b;
+}
+
 .toast.error .toast-progress {
   background-color: #ef4444;
 }

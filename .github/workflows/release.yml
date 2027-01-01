@@ -62,11 +62,30 @@ jobs:
       - name: Fetch Linux binaries
         run: node scripts/fetch-binaries.js linux
 
-      - name: Build Linux packages (AppImage, deb, snap)
+      - name: Build Linux packages (AppImage, Snap, and DEB)
         run: npm run build:linux
 
       - name: Build RPM and SRPM
         run: bash scripts/create-copr-package.sh
+
+      - name: Verify Linux package artifacts and dependencies
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          test -s "dist/Freedom-Loader-${VERSION}.AppImage"
+          test -s "dist/freedom-loader_${VERSION}_amd64.snap"
+          test -s "dist/freedom-loader_${VERSION}_amd64.deb"
+          test -s "dist/freedom-loader-${VERSION}.x86_64.rpm"
+          test -s "dist/latest-linux.yml"
+          SRPM=$(find srpm-out -maxdepth 1 -name "freedom-loader-${VERSION}-1.*.src.rpm" -print -quit)
+          test -n "$SRPM" && test -s "$SRPM"
+
+          grep -F "Freedom-Loader-${VERSION}.AppImage" dist/latest-linux.yml
+          dpkg-deb -f "dist/freedom-loader_${VERSION}_amd64.deb" Depends | grep -E '(^|, )yt-dlp(,|$)'
+          dpkg-deb -f "dist/freedom-loader_${VERSION}_amd64.deb" Depends | grep -E '(^|, )ffmpeg(,|$)'
+          rpm -qp --requires "dist/freedom-loader-${VERSION}.x86_64.rpm" | grep -Fx yt-dlp
+          rpm -qp --requires "dist/freedom-loader-${VERSION}.x86_64.rpm" | grep -Fx ffmpeg
+          rpm -qp -l "dist/freedom-loader-${VERSION}.x86_64.rpm" | grep -Fx /opt/freedom-loader/resources/binaries/deno
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4

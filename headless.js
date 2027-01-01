@@ -1,17 +1,17 @@
 process.env.FREEDOM_LOADER_HEADLESS = "1";
 
-const fs = require("fs");
 const {logger, logSessionStart, logSessionEnd, logDir} = require("./server/logger");
-const {defaultDownloadFolder, userYtDlp, ffmpegPath, denoPath} = require("./server/helpers/path.helpers");
+const {defaultDownloadFolder, getMissingBinaries} = require("./server/helpers/path.helpers");
 const {cancelDownload} = require("./server/services/download.services");
 const {startServer, stopServer} = require("./server/server");
 
 let shuttingDown = false;
 
 function validateBinaries() {
-  const missing = [userYtDlp, ffmpegPath, denoPath].filter((binaryPath) => !fs.existsSync(binaryPath));
+  const missing = getMissingBinaries();
   if (missing.length) {
-    throw new Error(`Missing required download binaries: ${missing.join(", ")}`);
+    const list = missing.map(({name, path}) => `${name} (${path || "not found in PATH or app resources"})`);
+    throw new Error(`Missing or non-executable required tools: ${list.join(", ")}`);
   }
 }
 

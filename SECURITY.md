@@ -34,7 +34,8 @@ Freedom Loader is a desktop application that performs downloads on the user's de
 - **Media lookup and downloads:** yt-dlp accesses the URL supplied by the user. When Firefox cookie use is needed, yt-dlp reads cookies locally and may send the relevant authentication cookies to the media provider as part of its request. They are not sent to Freedom Loader's bug-report service by the download feature.
 - **Bug reports:** The in-app report form sends the title and description to `https://freedom-loader-report.acnolo.fr`. If the user opts to include logs, the current day's log file is attached. Logs may contain URLs, local paths, or other sensitive context; review them before sharing.
 - **Application updates:** Packaged builds may check GitHub release metadata and download an update when the user chooses to do so. Snap and Flatpak installations are not updated by this updater.
-- **yt-dlp updates:** When enabled in settings, the app runs yt-dlp's update command at startup. This behavior can be disabled with the `autoUpdateYtDlp` setting.
+- **yt-dlp updates:** Bundled builds may run yt-dlp's updater at startup when enabled in settings. DEB/RPM builds use
+  the system package-manager copy and leave updates to APT/DNF.
 - **Discord Rich Presence:** When enabled, Freedom Loader connects to the local Discord client and shares the application's configured presence, including its name/version and project status.
 
 The local Express server binds to loopback, not to all network interfaces. By default, the desktop app listens on `127.0.0.1:8788` and headless mode on `127.0.0.1:8787`. This limits direct access from other machines but does not prevent other software running on the same device from making local requests.

@@ -111,12 +111,16 @@ The primary goal is to make media downloading accessible to users who want offli
 
 #### Fedora (via Copr - recommended)
 
-Installing via Copr lets `dnf` handle future updates automatically:
+The RPM uses Fedora's `yt-dlp` package and the `ffmpeg` package from RPM Fusion. Enable RPM Fusion Free once, then
+install Freedom Loader; DNF will manage these dependencies and their updates:
 
 ```bash
+sudo dnf install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
 sudo dnf copr enable masteracnolo/freedom-loader
 sudo dnf install freedom-loader
 ```
+
+Deno is included in the RPM because it is not available in Fedora's standard repositories.
 
 #### Debian / Ubuntu (.deb)
 
@@ -125,16 +129,22 @@ sudo dnf install freedom-loader
 sudo apt install ./freedom-loader_1.x.x_amd64.deb
 ```
 
+APT installs `yt-dlp` and `ffmpeg` as package dependencies. Deno is included in the DEB because it is not available in
+the standard Debian/Ubuntu repositories.
+
 #### Snap (any distro with snapd)
 
 ```bash
 sudo snap install freedom-loader
 ```
 
-#### RPM (Fedora/RHEL/openSUSE, without Copr)
+The Snap includes yt-dlp, FFmpeg/FFprobe, and Deno; it does not use packages installed on the host.
+
+#### RPM (Fedora, without Copr)
 
 ```bash
-# Download the latest .rpm from the Releases page, then:
+# Enable RPM Fusion Free first, then download and install the RPM:
+sudo dnf install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
 sudo dnf install ./freedom-loader-1.x.y.x86_64.rpm
 ```
 
@@ -386,27 +396,27 @@ defaults from `config/config.default.json`. Existing values and unknown custom k
 
 ### Configuration Options
 
-| Option                       | Type    | Default  | Description                                                |
-|------------------------------|---------|----------|------------------------------------------------------------|
-| `systemTray`                 | boolean | `false`  | Allow app to minimize on close                             |
-| `discordRPC`                 | boolean | `true`   | Enable Discord Rich Presence integration                   |
-| `autoCheckInfo`              | boolean | `true`   | Automatically fetch video information on URL paste         |
-| `nerdInfoDisplay`            | boolean | `false`  | Show detailed technical metadata in the single-video preview |
-| `addThumbnail`               | boolean | `true`   | Embed thumbnail in downloaded audio files                  |
-| `addMetadata`                | boolean | `true`   | Add metadata tags to downloaded files                      |
-| `verboseLogs`                | boolean | `false`  | Enable detailed logging for debugging                      |
-| `autoUpdateYtDlp`            | boolean | `true`   | Automatically update yt-dlp when the app starts            |
-| `autoDownloadPlaylist`       | boolean | `true`   | Automatically download entire playlists                    |
-| `keepPlaylistOrder`          | boolean | `false`  | Add index before title, useful for album                  |
-| `createPlaylistFolders`      | boolean | `false`  | Automatically create a folder for a playlist               |
-| `customCodec`                | string  | `"h264"` | Video codec for encoding (see [Supported Codecs](#supported-codecs)) |
-| `logSystem`                  | boolean | `true`   | Enable application logging                                 |
-| `outputTitleCheck`           | boolean | `true`   | Verify output file titles                                  |
-| `downloadSystem`             | boolean | `true`   | Enable download system                                     |
-| `notifySystem`               | boolean | `true`   | Enable system notifications                                |
-| `enableHardwareAcceleration` | boolean | `true`   | Enable Hardware Acceleration                               |
-| `theme`                      | string  | `dark`   | Current Theme Name                                         |
-| `downloadPath`               | string  | `null`     | Custom Output Folder Path Name                             |
+| Option                       | Type    | Default  | Description                                                                 |
+|------------------------------|---------|----------|-----------------------------------------------------------------------------|
+| `systemTray`                 | boolean | `false`  | Allow app to minimize on close                                              |
+| `discordRPC`                 | boolean | `true`   | Enable Discord Rich Presence integration                                    |
+| `autoCheckInfo`              | boolean | `true`   | Automatically fetch video information on URL paste                          |
+| `nerdInfoDisplay`            | boolean | `false`  | Show detailed technical metadata in the single-video preview                |
+| `addThumbnail`               | boolean | `true`   | Embed thumbnail in downloaded audio files                                   |
+| `addMetadata`                | boolean | `true`   | Add metadata tags to downloaded files                                       |
+| `verboseLogs`                | boolean | `false`  | Enable detailed logging for debugging                                       |
+| `autoUpdateYtDlp`            | boolean | `true`   | Automatically update bundled yt-dlp; system packages are updated by DNF/APT |
+| `autoDownloadPlaylist`       | boolean | `true`   | Automatically download entire playlists                                     |
+| `keepPlaylistOrder`          | boolean | `false`  | Add index before title, useful for album                                    |
+| `createPlaylistFolders`      | boolean | `false`  | Automatically create a folder for a playlist                                |
+| `customCodec`                | string  | `"h264"` | Video codec for encoding (see [Supported Codecs](#supported-codecs))        |
+| `logSystem`                  | boolean | `true`   | Enable application logging                                                  |
+| `outputTitleCheck`           | boolean | `true`   | Verify output file titles                                                   |
+| `downloadSystem`             | boolean | `true`   | Enable download system                                                      |
+| `notifySystem`               | boolean | `true`   | Enable system notifications                                                 |
+| `enableHardwareAcceleration` | boolean | `true`   | Enable Hardware Acceleration                                                |
+| `theme`                      | string  | `dark`   | Current Theme Name                                                          |
+| `downloadPath`               | string  | null     | Custom Output Folder Path Name                                              |
 
 ### Supported Codecs
 

@@ -5,7 +5,7 @@ Summary:        GUI for yt-dlp media downloads
 License:        GPL-3.0-only
 Source0:        freedom-loader-__VERSION__.x86_64.rpm
 BuildArch:      x86_64
-Requires:       glibc, gtk3, nss, libXScrnSaver
+Requires:       glibc, gtk3, nss, libXScrnSaver, yt-dlp, ffmpeg
 
 %description
 GUI for yt-dlp media downloads.

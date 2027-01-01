@@ -1,4 +1,3 @@
-const fs = require("fs");
 const { app, dialog } = require("electron");
 const { logger } = require("../server/logger");
 
@@ -23,31 +22,17 @@ function checkNativeDependencies() {
    * Native dependency paths are resolved at runtime from the server helpers.
    * This ensures correct resolution in both dev and packaged builds.
    */
-  const { binaryPaths } = require("../server/helpers/path.helpers");
-
-  const isWindows = process.platform === "win32";
-
-  const addExe = isWindows ? ".exe" : "";
-
-  /**
-   * List of required external executables used by the application runtime.
-   * Each entry defines a binary name and its resolved absolute path.
-   */
-  const deps = [
-    { name: `yt-dlp${addExe}`,  path: binaryPaths.ytDlp },
-    { name: `ffmpeg${addExe}`,  path: binaryPaths.ffmpeg },
-    { name: `ffprobe${addExe}`, path: binaryPaths.ffprobe },
-    { name: `deno${addExe}`,    path: binaryPaths.deno },
-  ];
-
-  const missing = deps.filter(d => !fs.existsSync(d.path));
+  const {getMissingBinaries} = require("../server/helpers/path.helpers");
+  const missing = getMissingBinaries();
   if (missing.length === 0) return true;
 
   /**
    * Human-readable list of missing binaries for logging and user dialog display.
    */
-  const list = missing.map(d => d.name).join(", ");
-  logger.error(`Missing dependencies: ${list}`);
+  const list = missing
+      .map(({name, path}) => `${name} (${path || "not found in PATH or app resources"})`)
+      .join(", ");
+  logger.error(`Missing or non-executable dependencies: ${list}`);
 
   /**
    * Defers error dialog until Electron app is fully initialized.
@@ -55,8 +40,8 @@ function checkNativeDependencies() {
    */
   app.whenReady().then(() => {
     dialog.showErrorBox(
-      "Missing dependencies",
-      `The following files are missing in the 'resources' folder:\n${list}\n\nThe application will now exit. Try to reinstall.`
+        "Required tools unavailable",
+        `Freedom Loader could not find or execute these required tools:\n${list}\n\nInstall the missing tools with your distribution's package manager, or reinstall the application. The application will now exit.`
     );
     app.quit();
   });

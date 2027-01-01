@@ -2,7 +2,7 @@
   "name": "freedom-loader",
   "desktopName": "com.masteracnolo.freedomloader",
   "productName": "Freedom Loader",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "author": "MasterAcnolo <MasterAcnolo@users.noreply.github.com>",
   "description": "Free and open-source GUI for yt-dlp — download video and audio from hundreds of platforms",
   "homepage": "https://freedomloader.acnolo.fr/",
@@ -23,7 +23,7 @@
     "electron:debug": "WAYLAND_DEBUG=1 ELECTRON_ENABLE_LOGGING=1 ELECTRON_ENABLE_STACK_DUMPING=1 electron --enable-logging --v=1 .",
     "build": "node scripts/build.js",
     "build:win": "node scripts/prepare-headless-runtime.js win && electron-builder --win --publish never",
-    "build:linux": "node scripts/build-linux.js",
+    "build:linux": "node scripts/prepare-headless-runtime.js linux && electron-builder --linux --publish never",
     "build:rpm": "npm run clean:dist && npm run build:linux && bash scripts/create-copr-package.sh",
     "build:all": "npm run build:linux && npm run build:win",
     "clean:dist": "rm -rf dist/ && rm -rf srpm-out/",
@@ -181,6 +181,16 @@
         {
           "from": "scripts/headless-linux.sh",
           "to": "headless/start-headless"
+        },
+        {
+          "from": "resources/binaries/linux",
+          "to": "binaries",
+          "filter": [
+            "yt-dlp",
+            "ffmpeg",
+            "ffprobe",
+            "deno"
+          ]
         }
       ]
     },

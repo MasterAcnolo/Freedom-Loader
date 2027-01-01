@@ -77,13 +77,7 @@ const { updateYtDlp } = require("./app/ytDlpUpdater");
 const { createMainWindow, getMainWindow } = require("./app/windowManager");
 const { registerIpcHandlers } = require("./app/ipcHandlers");
 const { createSplashWindow, closeSplashWindow, setSplashProgress } = require("./app/splashManager");
-const {
-  userThemesPath,
-  initUserThemes,
-  validateBinaries,
-  defaultDownloadFolder,
-  isYtDlpBundled
-} = require("./server/helpers/path.helpers");
+const { userThemesPath, initUserThemes, validateBinaries, defaultDownloadFolder } = require("./server/helpers/path.helpers");
 const {createSystemTray, destroyTray} = require("./app/tray");
 const { stopServer } = require("./server/server");
 const {checkReportService} = require("./app/sendReport");
@@ -153,10 +147,8 @@ app.whenReady().then(async () => {
 
   const { userYtDlp } = require("./server/helpers/path.helpers");
 
-  if (configFeatures.autoUpdateYtDlp !== false && isYtDlpBundled) {
+  if (configFeatures.autoUpdateYtDlp !== false) {
     updateYtDlp(userYtDlp);
-  } else if (!isYtDlpBundled && userYtDlp) {
-    logger.info("yt-dlp is externally managed; automatic updates skipped in favor of its installation method.");
   } else {
     logger.info("yt-dlp automatic updates skipped.");
   }

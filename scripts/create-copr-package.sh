@@ -71,8 +71,6 @@ echo "Building RPM..."
     --depends nss \
     --depends libXScrnSaver \
     --depends at-spi2-core \
-    --depends yt-dlp \
-    --depends ffmpeg \
     --rpm-attr "4755,root,root:/opt/freedom-loader/chrome-sandbox" \
     --package "$RPM_OUT" \
     "$ROOT_DIR/dist/linux-unpacked/=/opt/freedom-loader" \
